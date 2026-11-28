@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
   <title>Chapter 3 Presentation – CIT-234 Excel</title>
 
   <!-- Tailwind CSS CDN -->
@@ -282,7 +283,7 @@
           <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 class="text-sm font-bold text-slate-900">Class Files</h2>
-              <p class="text-[11px] text-slate-500">Loaded directly from our GitHub repository. Select a file to preview or download.</p>
+              <p class="text-[11px] text-slate-500">Select a course file below to preview or download.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <a id="office-open-tab"
@@ -303,9 +304,9 @@
             </div>
           </div>
 
-          <!-- Dynamic File Selector Cards/Tabs -->
+          <!-- File Selector Tabs -->
           <div id="repo-files-tabs" class="mt-3 flex flex-wrap gap-2">
-            <span class="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs text-slate-500">Loading repository files...</span>
+            <span class="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs text-slate-500">Loading class files...</span>
           </div>
         </div>
 
@@ -539,9 +540,15 @@
     };
 
     const ROOT_PATH = "cit234_presentation";
-    const GITHUB_REPO_API = "https://api.github.com/repos/efeyagizozer-qa/CIT-234-Charts-Presentation/contents/";
     const GITHUB_PAGES_BASE = "https://efeyagizozer-qa.github.io/CIT-234-Charts-Presentation/";
     const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+    // Static list so Class Files keeps working even when the GitHub repo is set to Private
+    const CLASS_FILES = [
+      { name: "Ch-e03-PPTaccessible.pptx" },
+      { name: "Exp25_Excel_Ch03_CumulativeAssessment_Variation_Movies_Instructions.docx" },
+      { name: "Ozer_Exp25_Excel_Ch03_CumulativeAssessment_Variation_Movies.xlsx" }
+    ];
 
     const CACHE_KEYS = {
       board: "cit234_board_cache_v2",
@@ -1197,7 +1204,7 @@
       document.getElementById("note-expand-btn").textContent = noteExpanded ? "Collapse" : "Expand";
     }
 
-    // ==================== TAB 2: CLASS FILES (GITHUB API) ====================
+    // ==================== TAB 2: CLASS FILES (PRIVATE-REPO SAFE) ====================
     function getOfficeFileBadge(filename) {
       const ext = filename.split(".").pop().toLowerCase();
       if (ext === "pptx" || ext === "ppt") return { ext: "PPTX", badge: "bg-orange-100 text-orange-700" };
@@ -1206,26 +1213,8 @@
       return { ext: ext.toUpperCase(), badge: "bg-slate-100 text-slate-700" };
     }
 
-    async function loadRepoClassFiles() {
-      const fallbackFiles = [
-        { name: "Ch-e03-PPTaccessible.pptx" }
-      ];
-
-      try {
-        const res = await fetch(GITHUB_REPO_API, {
-          headers: { "Accept": "application/vnd.github.v3+json" }
-        });
-        if (!res.ok) throw new Error("GitHub API status " + res.status);
-        const items = await res.json();
-        const officeFiles = (Array.isArray(items) ? items : []).filter(item =>
-          item.type === "file" && /\.(pptx|docx|xlsx)$/i.test(item.name)
-        );
-        repoFiles = officeFiles.length ? officeFiles : fallbackFiles;
-      } catch (err) {
-        console.warn("Using fallback class files:", err);
-        repoFiles = fallbackFiles;
-      }
-
+    function loadRepoClassFiles() {
+      repoFiles = CLASS_FILES.slice();
       renderRepoFileTabs();
       if (repoFiles.length) {
         selectRepoFile(repoFiles[0].name);
@@ -1235,7 +1224,7 @@
     function renderRepoFileTabs() {
       const container = document.getElementById("repo-files-tabs");
       if (!repoFiles.length) {
-        container.innerHTML = `<span class="text-xs text-slate-500">No Office files found in repository.</span>`;
+        container.innerHTML = `<span class="text-xs text-slate-500">No Office files configured.</span>`;
         return;
       }
 
