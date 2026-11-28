@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chapter 3 Presentation — CIT-234 Excel</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .drop-active {
+      background-color: #eff6ff !important;
+      border-color: #60a5fa !important;
+    }
+    .dragging {
+      opacity: 0.45;
+      transform: scale(0.98);
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+
+  <!-- ==================== TOP BAR ==================== -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+    <div class="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <!-- Title & Progress -->
+        <div class="flex flex-wrap items-center justify-between gap-3 sm:justify-start">
+          <div>
+            <h1 class="text-base font-bold tracking-tight text-slate-900 sm:text-lg">
+              Chapter 3 Presentation
+            </h1>
+            <p class="text-xs text-slate-500">CIT-234 Excel &bull; Dec 8</p>
+          </div>
+
+          <!-- Compact Progress Pill -->
+          <div class="flex items-center gap-2.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5">
+            <div class="h-2 w-20 overflow-hidden rounded-full bg-slate-200">
+              <div id="top-progress-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <span id="top-progress-text" class="text-xs font-semibold text-slate-700">0 / 14 Done</span>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs & Sync Dot -->
+        <div class="flex items-center justify-between gap-3 sm:justify-end">
+          <nav class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1">
+            <button id="tab-slides-btn" onclick="switchTab('slides')" class="rounded-lg bg-white px-4 py-1.5 text-xs font-semibold text-slate-900 shadow-xs transition">
+              Slide Parts
+            </button>
+            <button id="tab-files-btn" onclick="switchTab('files')" class="rounded-lg px-4 py-1.5 text-xs font-medium text-slate-600 transition hover:text-slate-900">
+              Class Files
+            </button>
+          </nav>
+
+          <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-500" title="Sync status">
+            <span id="sync-dot" class="h-2 w-2 rounded-full bg-amber-400"></span>
+            <span id="sync-label" class="hidden sm:inline">Connecting</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
+
+    <!-- ==================== TAB 1: SLIDE PARTS ==================== -->
+    <div id="view-slides" class="space-y-5">
+
+      <!-- Compact Editable Team Note (Collapsible on mobile) -->
+      <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" onclick="toggleTeamNote()" class="flex items-center gap-2 text-left">
+            <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+              </svg>
+            </span>
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Team Note</h2>
+              <p class="text-[11px] text-slate-500 sm:hidden">Tap to show or hide</p>
+            </div>
+          </button>
+
+          <button onclick="openNoteModal()" class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100">
+            Edit Note
+          </button>
+        </div>
+
+        <div id="team-note-body" class="mt-3 border-t border-slate-100 pt-3 text-xs leading-relaxed text-slate-600 sm:block">
+          <p id="note-text" class="whitespace-pre-line"></p>
+        </div>
+      </section>
+
+      <!-- Action Row -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="text-xs text-slate-500">
+          Drag cards to your name on computer, or use <strong>Move to...</strong> on phone. Click any title to edit it.
+        </p>
+        <button onclick="openAddSlideModal()" class="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-slate-800">
+          <span>+ Add Slide</span>
+        </button>
+      </div>
+
+      <!-- 4-Column Drag-and-Drop Board -->
+      <section class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <!-- Column 1: Slide Parts (Unassigned) -->
+        <div class="flex flex-col rounded-2xl border border-slate-200/90 bg-slate-100/70 p-3 transition-colors"
+             data-column="Unassigned"
+             ondragover="handleDragOver(event)"
+             ondragleave="handleDragLeave(event)"
+             ondrop="handleDrop(event, 'Unassigned')">
+          <div class="mb-3 flex items-center justify-between px-1">
+            <h3 class="text-sm font-bold text-slate-800">Slide Parts</h3>
+            <span id="count-Unassigned" class="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-slate-600 shadow-2xs">0 slides</span>
+          </div>
+          <div id="col-Unassigned" class="flex min-h-[140px] flex-1 flex-col gap-2.5"></div>
+        </div>
+
+        <!-- Column 2: Efe -->
+        <div class="flex flex-col rounded-2xl border border-slate-200/90 bg-slate-100/70 p-3 transition-colors"
+             data-column="Efe"
+             ondragover="handleDragOver(event)"
+             ondragleave="handleDragLeave(event)"
+             ondrop="handleDrop(event, 'Efe')">
+          <div class="mb-3 flex items-center justify-between px-1">
+            <div class="flex items-center gap-2">
+              <span class="h-2.5 w-2.5 rounded-full bg-blue-500"></span>
+              <h3 class="text-sm font-bold text-slate-800">Efe</h3>
+            </div>
+            <span id="count-Efe" class="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-blue-700 shadow-2xs">0 slides</span>
+          </div>
+          <div id="col-Efe" class="flex min-h-[140px] flex-1 flex-col gap-2.5"></div>
+        </div>
+
+        <!-- Column 3: Aashika -->
+        <div class="flex flex-col rounded-2xl border border-slate-200/90 bg-slate-100/70 p-3 transition-colors"
+             data-column="Aashika"
+             ondragover="handleDragOver(event)"
+             ondragleave="handleDragLeave(event)"
+             ondrop="handleDrop(event, 'Aashika')">
+          <div class="mb-3 flex items-center justify-between px-1">
+            <div class="flex items-center gap-2">
+              <span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+              <h3 class="text-sm font-bold text-slate-800">Aashika</h3>
+            </div>
+            <span id="count-Aashika" class="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-emerald-700 shadow-2xs">0 slides</span>
+          </div>
+          <div id="col-Aashika" class="flex min-h-[140px] flex-1 flex-col gap-2.5"></div>
+        </div>
+
+        <!-- Column 4: Aysun -->
+        <div class="flex flex-col rounded-2xl border border-slate-200/90 bg-slate-100/70 p-3 transition-colors"
+             data-column="Aysun"
+             ondragover="handleDragOver(event)"
+             ondragleave="handleDragLeave(event)"
+             ondrop="handleDrop(event, 'Aysun')">
+          <div class="mb-3 flex items-center justify-between px-1">
+            <div class="flex items-center gap-2">
+              <span class="h-2.5 w-2.5 rounded-full bg-amber-500"></span>
+              <h3 class="text-sm font-bold text-slate-800">Aysun</h3>
+            </div>
+            <span id="count-Aysun" class="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-amber-700 shadow-2xs">0 slides</span>
+          </div>
+          <div id="col-Aysun" class="flex min-h-[140px] flex-1 flex-col gap-2.5"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== TAB 2: CLASS FILES ==================== -->
+    <div id="view-files" class="hidden space-y-5">
+
+      <!-- Our PowerPoint Link Card -->
+      <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
+        <h2 class="text-sm font-bold text-slate-900">Our PowerPoint Link</h2>
+        <p class="mt-0.5 text-xs text-slate-500">Paste our shared PowerPoint Online link here so everyone can open it anytime.</p>
+        <form id="ppt-link-form" class="mt-3 flex flex-col gap-2 sm:flex-row">
+          <input id="ppt-url-input" type="url" placeholder="https://bhccbos-my.sharepoint.com/..." class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none" />
+          <div class="flex gap-2">
+            <button type="submit" class="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800">
+              Save Link
+            </button>
+            <a id="ppt-open-btn" href="#" target="_blank" rel="noopener noreferrer" class="hidden inline-flex items-center gap-1 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700">
+              Open PowerPoint &rarr;
+            </a>
+          </div>
+        </form>
+      </section>
+
+      <!-- Original Files Pill Tabs & Action Buttons -->
+      <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
+        <!-- Toolbar -->
+        <div class="flex flex-col gap-3 border-b border-slate-100 bg-slate-50/80 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <!-- Pill Tabs -->
+          <div class="flex flex-wrap gap-2">
+            <button id="pill-pptx" onclick="selectOfficeFile('pptx')" class="rounded-full border border-slate-900 bg-slate-900 px-4 py-1.5 text-xs font-semibold text-white transition">
+              Chapter 3 Slides (.pptx)
+            </button>
+            <button id="pill-docx" onclick="selectOfficeFile('docx')" class="rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100">
+              Grader Steps (.docx)
+            </button>
+            <button id="pill-xlsx" onclick="selectOfficeFile('xlsx')" class="rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100">
+              Movie Data (.xlsx)
+            </button>
+          </div>
+
+          <!-- Open & Download Actions -->
+          <div class="flex items-center gap-2">
+            <a id="office-open-tab" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100">
+              <span>Open in New Tab</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+            <a id="office-download" href="#" download class="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700">
+              <span>Download</span>
+              <span aria-hidden="true">&darr;</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Subtle Loading / Fallback Note -->
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-white px-4 py-2 text-[11px] text-slate-500">
+          <span id="office-file-title" class="font-medium text-slate-700">Viewing: Chapter 3 Slides (.pptx)</span>
+          <span>Powered by Microsoft Office Viewer &bull; If it takes a moment to load, use <strong>Open in New Tab</strong> or <strong>Download</strong>.</span>
+        </div>
+
+        <!-- Responsive Embedded Office Viewer -->
+        <div class="relative w-full bg-slate-100">
+          <iframe id="office-viewer-frame"
+                  title="Microsoft Office Document Viewer"
+                  class="h-[480px] w-full border-0 md:h-[600px]"
+                  loading="lazy"
+                  allowfullscreen>
+          </iframe>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ==================== SIMPLE MODALS ==================== -->
+  <div id="modal-backdrop" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
+    <!-- Edit Team Note Modal -->
+    <div id="note-modal" class="hidden w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
+      <h3 class="text-sm font-bold text-slate-900">Edit Team Note</h3>
+      <form id="note-form" class="mt-3 space-y-3">
+        <textarea id="input-note-text" rows="5" class="w-full rounded-xl border border-slate-200 p-3 text-xs leading-relaxed text-slate-800 focus:border-blue-500 focus:outline-none"></textarea>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeModals()" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600">Cancel</button>
+          <button type="submit" class="rounded-lg bg-slate-900 px-4 py-1.5 text-xs font-semibold text-white">Save</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Add Slide Modal -->
+    <div id="add-slide-modal" class="hidden w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
+      <h3 class="text-sm font-bold text-slate-900">Add a New Slide</h3>
+      <form id="add-slide-form" class="mt-3 space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-700">Slide Title</label>
+          <input id="new-slide-title" type="text" required placeholder="e.g., Slide 15: Extra Example" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-blue-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700">Short Note</label>
+          <input id="new-slide-desc" type="text" placeholder="What goes on this slide?" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-blue-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700">Put under</label>
+          <select id="new-slide-col" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs focus:border-blue-500 focus:outline-none">
+            <option value="Unassigned">Slide Parts (Unassigned)</option>
+            <option value="Efe">Efe</option>
+            <option value="Aashika">Aashika</option>
+            <option value="Aysun">Aysun</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeModals()" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600">Cancel</button>
+          <button type="submit" class="rounded-lg bg-slate-900 px-4 py-1.5 text-xs font-semibold text-white">Add Slide</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 right-5 z-50 translate-y-4 rounded-xl bg-slate-900 px-4 py-2 text-xs font-medium text-white opacity-0 shadow-lg transition-all duration-300">
+    Saved
+  </div>
+
+  <!-- ==================== APP LOGIC ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      updateDoc,
+      getDocs,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==================== CONFIG & STATE ====================
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'cit234-ch3-simple-v1';
+    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let slides = [];
+    let draggedId = null;
+    let activeOfficeKey = 'pptx';
+
+    let teamNote = {
+      text: "This is a general structure for our 14-slide presentation — I am open to any ideas. Feel free to pick any part you want, it does not matter to me. We can hop on a quick Teams or Webex call to work together, and book a BHCC study room with a TV for a quick practice. Good luck everyone!"
+    };
+    let pptLink = "";
+
+    // 14 Default Slides (1 Cover, 12 Content, 1 Credits)
+    const DEFAULT_SLIDES = [
+      { id: 's01', order: 1, title: 'Slide 1: Cover Page', desc: 'Title, Chapter 3: Charts & Data Visualization, Team names (Efe, Aashika, Aysun)', column: 'Unassigned', status: 'none' },
+      { id: 's02', order: 2, title: 'Slide 2: Why Use Charts?', desc: 'Turning raw Excel numbers into clear visual stories', column: 'Unassigned', status: 'none' },
+      { id: 's03', order: 3, title: 'Slide 3: Common Chart Types', desc: 'Column, Bar, Line, Pie, and Combo charts overview', column: 'Unassigned', status: 'none' },
+      { id: 's04', order: 4, title: 'Slide 4: Creating a Basic Chart', desc: 'Selecting data, Recommended Charts, and Quick Analysis', column: 'Unassigned', status: 'none' },
+      { id: 's05', order: 5, title: 'Slide 5: Moving & Sizing Charts', desc: 'Embedded chart vs. Chart Sheet + sizing handles', column: 'Unassigned', status: 'none' },
+      { id: 's06', order: 6, title: 'Slide 6: Pie Chart Demo', desc: 'Premiere Movie Source: April Pie Chart + exploding Comedy slice', column: 'Unassigned', status: 'none' },
+      { id: 's07', order: 7, title: 'Slide 7: Combo Chart Demo', desc: 'Clustered Column + Line on Secondary Axis (Movies & %)', column: 'Unassigned', status: 'none' },
+      { id: 's08', order: 8, title: 'Slide 8: Stacked Bar Chart Demo', desc: 'Weekly Data sheet, Style 8, axis bounds & reverse order', column: 'Unassigned', status: 'none' },
+      { id: 's09', order: 9, title: 'Slide 9: Sparklines Demo', desc: 'Mini trend lines in cells H5:H11 with high-point markers', column: 'Unassigned', status: 'none' },
+      { id: 's10', order: 10, title: 'Slide 10: Chart Elements', desc: 'Titles, Axis Titles, Data Labels, Legend, Gridlines, Plot Area', column: 'Unassigned', status: 'none' },
+      { id: 's11', order: 11, title: 'Slide 11: Styles, Colors & Filters', desc: 'Chart Styles gallery, Switch Row/Column, and Chart Filters', column: 'Unassigned', status: 'none' },
+      { id: 's12', order: 12, title: 'Slide 12: Accessibility (Alt Text)', desc: 'Adding Alt Text descriptions so charts are accessible to everyone', column: 'Unassigned', status: 'none' },
+      { id: 's13', order: 13, title: 'Slide 13: Real-World Uses & Summary', desc: 'Business reports, tracking trends, and 3 key takeaways', column: 'Unassigned', status: 'none' },
+      { id: 's14', order: 14, title: 'Slide 14: Credits & Q&A', desc: 'Thank you, team credits, and open for questions', column: 'Unassigned', status: 'none' }
+    ];
+
+    // 3 Original Files hosted on GitHub Pages
+    const OFFICE_FILES = {
+      pptx: {
+        label: 'Chapter 3 Slides (.pptx)',
+        url: 'https://efeyagizozer-qa.github.io/CIT-234-Charts-Presentation/Ch-e03-PPTaccessible.pptx'
+      },
+      docx: {
+        label: 'Grader Steps (.docx)',
+        url: 'https://efeyagizozer-qa.github.io/CIT-234-Charts-Presentation/Exp25_Excel_Ch03_CumulativeAssessment_Variation_Movies_Instructions.docx'
+      },
+      xlsx: {
+        label: 'Movie Data (.xlsx)',
+        url: 'https://efeyagizozer-qa.github.io/CIT-234-Charts-Presentation/Ozer_Exp25_Excel_Ch03_CumulativeAssessment_Variation_Movies.xlsx'
+      }
+    };
+
+    // ==================== HELPERS ====================
+    function esc(str = '') {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function setSyncUI(connected, labelText) {
+      const dot = document.getElementById('sync-dot');
+      const label = document.getElementById('sync-label');
+      dot.className = `h-2 w-2 rounded-full ${connected ? 'bg-emerald-500' : 'bg-slate-400'}`;
+      label.textContent = labelText;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-4');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-4');
+      }, 2200);
+    }
+
+    function slidesCol() {
+      return collection(db, 'artifacts', appId, 'public', 'data', 'slides');
+    }
+
+    function settingsDoc(id) {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'settings', id);
+    }
+
+    // ==================== FIREBASE INIT ====================
+    async function initApp() {
+      renderTeamNote();
+      renderPptLink();
+      selectOfficeFile('pptx');
+
+      if (!firebaseConfig) {
+        slides = structuredClone(DEFAULT_SLIDES);
+        setSyncUI(false, 'Local Mode');
+        renderBoard();
+        return;
+      }
+
+      try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        currentUser = auth.currentUser;
+        if (!currentUser) throw new Error('No user after auth');
+
+        setSyncUI(true, 'Live Sync');
+
+        // Seed slides if empty
+        const snap = await getDocs(slidesCol());
+        if (snap.empty) {
+          for (const s of DEFAULT_SLIDES) {
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'slides', s.id), s);
+          }
+        }
+
+        // Listen to slides
+        onSnapshot(slidesCol(), (qSnap) => {
+          slides = qSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+          slides.sort((a, b) => (a.order || 999) - (b.order || 999));
+          renderBoard();
+        }, (err) => console.error('Slides sync error:', err));
+
+        // Listen to Team Note
+        onSnapshot(settingsDoc('team_note'), (dSnap) => {
+          if (dSnap.exists() && dSnap.data().text) {
+            teamNote = { text: dSnap.data().text };
+            renderTeamNote();
+          }
+        }, (err) => console.error('Note sync error:', err));
+
+        // Listen to PowerPoint Link
+        onSnapshot(settingsDoc('ppt_link'), (dSnap) => {
+          if (dSnap.exists() && typeof dSnap.data().url === 'string') {
+            pptLink = dSnap.data().url;
+            renderPptLink();
+          }
+        }, (err) => console.error('Link sync error:', err));
+
+      } catch (err) {
+        console.error('Firebase fallback:', err);
+        slides = structuredClone(DEFAULT_SLIDES);
+        setSyncUI(false, 'Local Mode');
+        renderBoard();
+      }
+    }
+
+    // ==================== RENDER BOARD ====================
+    function renderBoard() {
+      const columns = ['Unassigned', 'Efe', 'Aashika', 'Aysun'];
+      const total = slides.length;
+      const doneCount = slides.filter(s => s.status === 'done').length;
+      const pct = total ? Math.round((doneCount / total) * 100) : 0;
+
+      document.getElementById('top-progress-bar').style.width = `${pct}%`;
+      document.getElementById('top-progress-text').textContent = `${doneCount} / ${total} Done`;
+
+      columns.forEach(col => {
+        const list = slides.filter(s => (s.column || 'Unassigned') === col);
+        document.getElementById(`count-${col}`).textContent = `${list.length} ${list.length === 1 ? 'slide' : 'slides'}`;
+
+        const container = document.getElementById(`col-${col}`);
+        if (!list.length) {
+          container.innerHTML = `
+            <div class="flex flex-1 items-center justify-center rounded-xl border border-dashed border-slate-300/80 p-6 text-center text-[11px] text-slate-400">
+              Drop slides here
+            </div>`;
+          return;
+        }
+
+        container.innerHTML = list.map(s => {
+          let cardStyle = 'bg-white border-slate-200';
+          if (s.status === 'wip') cardStyle = 'bg-amber-50/90 border-amber-300';
+          if (s.status === 'done') cardStyle = 'bg-emerald-50/90 border-emerald-300';
+
+          const wipActive = s.status === 'wip'
+            ? 'bg-amber-200/80 border-amber-400 text-amber-950 font-semibold'
+            : 'bg-white/80 border-slate-200 text-slate-600 hover:bg-amber-50';
+
+          const doneActive = s.status === 'done'
+            ? 'bg-emerald-200/80 border-emerald-400 text-emerald-950 font-semibold'
+            : 'bg-white/80 border-slate-200 text-slate-600 hover:bg-emerald-50';
+
+          return `
+            <div draggable="true"
+                 ondragstart="handleDragStart(event, '${s.id}')"
+                 ondragend="handleDragEnd(event)"
+                 class="cursor-grab rounded-xl border p-3.5 shadow-2xs transition active:cursor-grabbing ${cardStyle}">
+              <div class="flex items-start justify-between gap-2">
+                <p contenteditable="true"
+                   spellcheck="false"
+                   onblur="saveSlideTitle('${s.id}', this.innerText)"
+                   onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}"
+                   title="Click to edit title"
+                   class="cursor-text rounded px-1 -mx-1 text-xs font-bold leading-snug text-slate-900 focus:bg-white/90 focus:outline-none focus:ring-1 focus:ring-blue-400">${esc(s.title)}</p>
+                <!-- Mobile-friendly quick move dropdown -->
+                <select onchange="moveSlide('${s.id}', this.value)"
+                        aria-label="Move slide"
+                        class="shrink-0 cursor-pointer rounded-full border border-slate-200 bg-white/90 px-2 py-0.5 text-[10px] font-medium text-slate-600 focus:outline-none">
+                  <option value="" disabled selected>Move to...</option>
+                  <option value="Unassigned" ${col === 'Unassigned' ? 'disabled' : ''}>Slide Parts</option>
+                  <option value="Efe" ${col === 'Efe' ? 'disabled' : ''}>Efe</option>
+                  <option value="Aashika" ${col === 'Aashika' ? 'disabled' : ''}>Aashika</option>
+                  <option value="Aysun" ${col === 'Aysun' ? 'disabled' : ''}>Aysun</option>
+                </select>
+              </div>
+              ${s.desc ? `<p class="mt-1 text-[11px] leading-relaxed text-slate-600">${esc(s.desc)}</p>` : ''}
+
+              <!-- Two Simple Toggle Buttons -->
+              <div class="mt-3 flex items-center gap-1.5">
+                <button onclick="toggleStatus('${s.id}', 'wip')"
+                        class="flex-1 rounded-lg border px-2 py-1.5 text-[11px] transition ${wipActive}">
+                  Work in Progress
+                </button>
+                <button onclick="toggleStatus('${s.id}', 'done')"
+                        class="flex-1 rounded-lg border px-2 py-1.5 text-[11px] transition ${doneActive}">
+                  Done
+                </button>
+              </div>
+            </div>`;
+        }).join('');
+      });
+    }
+
+    // ==================== DRAG & DROP + STATUS ====================
+    window.handleDragStart = (e, id) => {
+      draggedId = id;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', id);
+      e.currentTarget.classList.add('dragging');
+    };
+
+    window.handleDragEnd = (e) => {
+      e.currentTarget.classList.remove('dragging');
+      document.querySelectorAll('[data-column]').forEach(el => el.classList.remove('drop-active'));
+    };
+
+    window.handleDragOver = (e) => {
+      e.preventDefault();
+      e.currentTarget.classList.add('drop-active');
+    };
+
+    window.handleDragLeave = (e) => {
+      e.currentTarget.classList.remove('drop-active');
+    };
+
+    window.handleDrop = (e, targetCol) => {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drop-active');
+      const id = e.dataTransfer.getData('text/plain') || draggedId;
+      if (id) moveSlide(id, targetCol);
+    };
+
+    window.moveSlide = async (id, targetCol) => {
+      if (!targetCol) return;
+      if (db && currentUser) {
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'slides', id), { column: targetCol });
+      } else {
+        const s = slides.find(x => x.id === id);
+        if (s) s.column = targetCol;
+        renderBoard();
+      }
+      showToast(targetCol === 'Unassigned' ? 'Moved to Slide Parts' : `Moved to ${targetCol}`);
+    };
+
+    window.toggleStatus = async (id, clickedStatus) => {
+      const s = slides.find(x => x.id === id);
+      if (!s) return;
+      const nextStatus = s.status === clickedStatus ? 'none' : clickedStatus;
+      if (db && currentUser) {
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'slides', id), { status: nextStatus });
+      } else {
+        s.status = nextStatus;
+        renderBoard();
+      }
+    };
+
+    window.saveSlideTitle = async (id, rawTitle) => {
+      const title = rawTitle.trim();
+      const s = slides.find(x => x.id === id);
+      if (!s || !title || s.title === title) return;
+      if (db && currentUser) {
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'slides', id), { title });
+      } else {
+        s.title = title;
+      }
+      showToast('Slide title updated');
+    };
+
+    // ==================== TEAM NOTE & ADD SLIDE ====================
+    function renderTeamNote() {
+      document.getElementById('note-text').textContent = teamNote.text;
+    }
+
+    window.toggleTeamNote = () => {
+      document.getElementById('team-note-body').classList.toggle('hidden');
+    };
+
+    window.openNoteModal = () => {
+      document.getElementById('input-note-text').value = teamNote.text;
+      showModal('note-modal');
+    };
+
+    document.getElementById('note-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const updated = { text: document.getElementById('input-note-text').value.trim() };
+      if (db && currentUser) {
+        await setDoc(settingsDoc('team_note'), updated);
+      } else {
+        teamNote = updated;
+        renderTeamNote();
+      }
+      closeModals();
+      showToast('Team Note saved');
+    });
+
+    window.openAddSlideModal = () => {
+      document.getElementById('add-slide-form').reset();
+      showModal('add-slide-modal');
+    };
+
+    document.getElementById('add-slide-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('new-slide-title').value.trim();
+      const desc = document.getElementById('new-slide-desc').value.trim();
+      const column = document.getElementById('new-slide-col').value;
+      if (!title) return;
+
+      const id = 's_' + Date.now();
+      const newSlide = { id, order: slides.length + 1, title, desc, column, status: 'none' };
+
+      if (db && currentUser) {
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'slides', id), newSlide);
+      } else {
+        slides.push(newSlide);
+        renderBoard();
+      }
+      closeModals();
+      showToast('Slide added');
+    });
+
+    // ==================== CLASS FILES: POWERPOINT LINK & OFFICE VIEWER ====================
+    function renderPptLink() {
+      const input = document.getElementById('ppt-url-input');
+      const openBtn = document.getElementById('ppt-open-btn');
+      input.value = pptLink;
+      if (pptLink) {
+        openBtn.href = pptLink;
+        openBtn.classList.remove('hidden');
+      } else {
+        openBtn.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('ppt-link-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const url = document.getElementById('ppt-url-input').value.trim();
+      if (db && currentUser) {
+        await setDoc(settingsDoc('ppt_link'), { url });
+      } else {
+        pptLink = url;
+        renderPptLink();
+      }
+      showToast('PowerPoint link saved');
+    });
+
+    window.selectOfficeFile = (key) => {
+      const file = OFFICE_FILES[key];
+      if (!file) return;
+      activeOfficeKey = key;
+
+      // Update pill styles
+      ['pptx', 'docx', 'xlsx'].forEach(k => {
+        const btn = document.getElementById(`pill-${k}`);
+        if (k === key) {
+          btn.className = 'rounded-full border border-slate-900 bg-slate-900 px-4 py-1.5 text-xs font-semibold text-white transition';
+        } else {
+          btn.className = 'rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100';
+        }
+      });
+
+      const embedUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(file.url)}`;
+      const viewUrl = `https://view.officeapps.live.com/op/view.aspx?src=${encodeURIComponent(file.url)}`;
+
+      document.getElementById('office-file-title').textContent = `Viewing: ${file.label}`;
+      document.getElementById('office-viewer-frame').src = embedUrl;
+      document.getElementById('office-open-tab').href = viewUrl;
+      document.getElementById('office-download').href = file.url;
+    };
+
+    // ==================== NAVIGATION & MODALS ====================
+    window.switchTab = (tab) => {
+      const isSlides = tab === 'slides';
+      document.getElementById('view-slides').classList.toggle('hidden', !isSlides);
+      document.getElementById('view-files').classList.toggle('hidden', isSlides);
+
+      document.getElementById('tab-slides-btn').className = isSlides
+        ? 'rounded-lg bg-white px-4 py-1.5 text-xs font-semibold text-slate-900 shadow-xs transition'
+        : 'rounded-lg px-4 py-1.5 text-xs font-medium text-slate-600 transition hover:text-slate-900';
+
+      document.getElementById('tab-files-btn').className = !isSlides
+        ? 'rounded-lg bg-white px-4 py-1.5 text-xs font-semibold text-slate-900 shadow-xs transition'
+        : 'rounded-lg px-4 py-1.5 text-xs font-medium text-slate-600 transition hover:text-slate-900';
+    };
+
+    function showModal(id) {
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+      document.getElementById('modal-backdrop').classList.add('flex');
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    window.closeModals = () => {
+      document.getElementById('modal-backdrop').classList.add('hidden');
+      document.getElementById('modal-backdrop').classList.remove('flex');
+      document.getElementById('note-modal').classList.add('hidden');
+      document.getElementById('add-slide-modal').classList.add('hidden');
+    };
+
+    document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-backdrop') closeModals();
+    });
+
+    // Boot
+    window.onload = () => {
+      initApp();
+    };
+  </script>
+</body>
+</html>
