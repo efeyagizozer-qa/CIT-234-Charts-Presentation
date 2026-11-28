@@ -1852,9 +1852,13 @@
       renderChatMessages();
       updateUnreadBadge();
 
-      loadRepoClassFiles();
+        loadRepoClassFiles();
       initFirebase();
+
+      const startTab = new URLSearchParams(window.location.search).get("tab");
+      if (startTab === "chat" || startTab === "files") switchTab(startTab);
     });
+
   </script>
 </body>
 </html>
