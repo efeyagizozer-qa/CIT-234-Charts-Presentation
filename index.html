@@ -3,13 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chapter 3 Presentation — CIT-234 Excel</title>
-  <!-- Tailwind CSS -->
+  <title>Chapter 3 Presentation – CIT-234 Excel</title>
+
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+
   <!-- Inter Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Firebase v10 Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
   <script>
     tailwind.config = {
       theme: {
@@ -21,6 +28,7 @@
       },
     };
   </script>
+
   <style>
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
@@ -43,16 +51,31 @@
       background: #cbd5e1;
       border-radius: 9999px;
     }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .chat-shell {
+      height: calc(100dvh - 150px);
+      min-height: 460px;
+      max-height: 780px;
+    }
+    @media (max-width: 639px) {
+      .chat-shell {
+        height: calc(100dvh - 178px);
+        min-height: 400px;
+        max-height: none;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
 
-  <!-- ==================== HEADER ==================== -->
-  <header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
-    <div class="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <!-- Title, Progress Badge & Sync Pill -->
-        <div class="flex flex-wrap items-center justify-between gap-2.5 sm:justify-start">
+  <!-- ==================== STICKY TOP NAVIGATION BAR ==================== -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
+    <div class="mx-auto max-w-7xl px-3 py-3 sm:px-6 lg:px-8">
+      <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <!-- Left: Title, Subtitle, Progress Badge, Sync Indicator -->
+        <div class="flex flex-wrap items-center justify-between gap-2.5 md:justify-start">
           <div>
             <h1 class="text-base font-bold tracking-tight text-slate-900 sm:text-lg">
               Chapter 3 Presentation
@@ -63,27 +86,40 @@
           <div class="flex items-center gap-2">
             <!-- Overall Progress Badge -->
             <div class="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1">
-              <div class="h-1.5 w-16 overflow-hidden rounded-full bg-slate-200 sm:w-20">
+              <div class="h-1.5 w-14 overflow-hidden rounded-full bg-slate-200 sm:w-20">
                 <div id="top-progress-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
               </div>
-              <span id="top-progress-text" class="text-xs font-semibold text-slate-700">0 / 14 Done</span>
+              <span id="top-progress-text" class="text-[11px] font-semibold text-slate-700 sm:text-xs">0/0 Done</span>
             </div>
 
             <!-- Live Sync Status Pill -->
-            <div id="sync-pill" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600" title="Firebase Realtime Database sync status">
+            <div id="sync-pill" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600" title="Firebase Realtime Database connection">
               <span id="sync-dot" class="h-2 w-2 rounded-full bg-amber-400"></span>
               <span id="sync-label">Connecting...</span>
             </div>
           </div>
         </div>
 
-        <!-- Navigation Tabs -->
-        <nav class="inline-flex self-start rounded-xl border border-slate-200 bg-slate-100 p-1 sm:self-auto">
-          <button id="tab-slides-btn" onclick="switchTab('slides')" class="rounded-lg bg-white px-4 py-1.5 text-xs font-semibold text-slate-900 shadow-sm transition">
+        <!-- Center/Right: Always-Visible 3-Tab Segmented Switcher -->
+        <nav aria-label="Main Navigation" class="grid w-full grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 md:inline-flex md:w-auto">
+          <button type="button"
+                  id="tab-slides-btn"
+                  onclick="switchTab('slides')"
+                  class="flex items-center justify-center rounded-lg bg-white px-3 py-2 text-xs font-semibold text-slate-900 shadow-sm transition sm:px-4">
             Slide Parts
           </button>
-          <button id="tab-files-btn" onclick="switchTab('files')" class="rounded-lg px-4 py-1.5 text-xs font-medium text-slate-600 transition hover:text-slate-900">
+          <button type="button"
+                  id="tab-files-btn"
+                  onclick="switchTab('files')"
+                  class="flex items-center justify-center rounded-lg px-3 py-2 text-xs font-medium text-slate-600 transition hover:text-slate-900 sm:px-4">
             Class Files
+          </button>
+          <button type="button"
+                  id="tab-chat-btn"
+                  onclick="switchTab('chat')"
+                  class="relative flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-600 transition hover:text-slate-900 sm:px-4">
+            <span>Team Chat</span>
+            <span id="chat-unread-badge" class="hidden min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white shadow-sm">0</span>
           </button>
         </nav>
       </div>
@@ -91,62 +127,105 @@
   </header>
 
   <!-- ==================== MAIN CONTENT ==================== -->
-  <main class="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
+  <main class="mx-auto max-w-7xl px-3 py-5 sm:px-6 lg:px-8">
 
     <!-- ==================== TAB 1: SLIDE PARTS ==================== -->
     <div id="view-slides" class="space-y-5">
 
-      <!-- Concise Auto-Saving Team Note Card (Collapsible on Mobile) -->
-      <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div class="flex items-center justify-between gap-2">
-          <button type="button" onclick="toggleTeamNote()" class="flex items-center gap-2 text-left">
-            <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
-              </svg>
-            </span>
-            <div>
-              <h2 class="text-sm font-bold text-slate-900">Team Note</h2>
-              <p class="text-[11px] text-slate-500 sm:hidden">Tap to show or hide</p>
+      <!-- Top Bar Inside Tab: PowerPoint Link + Team Note -->
+      <section class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <!-- Our PowerPoint Link Card -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                </svg>
+              </span>
+              <h2 class="text-sm font-bold text-slate-900">Our PowerPoint Link</h2>
             </div>
-          </button>
-          <span id="note-status" class="text-[11px] text-slate-400">Auto-saves</span>
+            <span id="ppt-status" class="text-[11px] text-slate-400">Synced</span>
+          </div>
+          <p class="mt-1 text-[11px] text-slate-500">Save our shared PowerPoint Online deck so everyone can jump right in.</p>
+          <form id="ppt-link-form" class="mt-3 flex flex-col gap-2 sm:flex-row">
+            <input id="ppt-url-input"
+                   type="url"
+                   placeholder="https://bhccbos-my.sharepoint.com/..."
+                   class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 transition focus:border-blue-500 focus:bg-white focus:outline-none" />
+            <div class="flex gap-2">
+              <button type="submit" class="rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800">
+                Save
+              </button>
+              <a id="ppt-open-btn"
+                 href="#"
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 class="hidden inline-flex items-center gap-1 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-blue-700">
+                Open &rarr;
+              </a>
+            </div>
+          </form>
         </div>
 
-        <div id="team-note-body" class="mt-3 sm:block">
-          <textarea id="team-note-input"
-                    rows="2"
-                    placeholder="Write a quick note for the team..."
-                    class="w-full resize-none rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-slate-700 transition focus:border-blue-500 focus:bg-white focus:outline-none"></textarea>
+        <!-- Auto-Saving Team Note Card -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-7">
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="toggleTeamNote()" class="flex items-center gap-2 text-left">
+              <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+              </span>
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">Team Note</h2>
+              </div>
+            </button>
+            <div class="flex items-center gap-2">
+              <span id="note-status" class="text-[11px] text-slate-400">Auto-saves</span>
+              <button type="button" id="note-expand-btn" onclick="toggleTeamNoteExpand()" class="rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-600 transition hover:bg-slate-100">
+                Expand
+              </button>
+            </div>
+          </div>
+          <div id="team-note-body" class="mt-2.5">
+            <textarea id="team-note-input"
+                      rows="3"
+                      placeholder="Write notes, reminders, or presentation tips for the team..."
+                      class="w-full resize-y rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-slate-700 transition focus:border-blue-500 focus:bg-white focus:outline-none"></textarea>
+          </div>
         </div>
       </section>
 
-      <!-- Board Helper Bar -->
+      <!-- Board Action Bar -->
       <div class="flex flex-wrap items-center justify-between gap-2">
         <p class="text-xs text-slate-500">
-          Drag cards to your column on desktop, or use <strong>Move to...</strong> on mobile. Click any slide title to edit it.
+          Drag cards between columns on desktop, or use <strong>Move to...</strong> on mobile. Click any title to edit inline.
         </p>
-        <button onclick="openAddSlideModal()" class="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800">
+        <button type="button" onclick="openAddSlideModal()" class="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800">
           <span>+ Add Slide</span>
         </button>
       </div>
 
-      <!-- 4-Column Drag-and-Drop Board -->
+      <!-- 4-Column Responsive Drag-and-Drop Board -->
       <section class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <!-- Column 1: Slide Parts (Unassigned) -->
+        <!-- Column 1: Unassigned -->
         <div class="flex flex-col rounded-2xl border border-slate-200/90 bg-slate-100/70 p-3 transition-colors"
              data-column="Unassigned"
              ondragover="handleDragOver(event)"
              ondragleave="handleDragLeave(event)"
              ondrop="handleDrop(event, 'Unassigned')">
           <div class="mb-3 flex items-center justify-between px-1">
-            <h3 class="text-sm font-bold text-slate-800">Slide Parts</h3>
+            <div class="flex items-center gap-2">
+              <span class="h-2.5 w-2.5 rounded-full bg-slate-400"></span>
+              <h3 class="text-sm font-bold text-slate-800">Unassigned</h3>
+            </div>
             <span id="count-Unassigned" class="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-slate-600 shadow-sm">0</span>
           </div>
-          <div id="col-Unassigned" class="flex min-h-[140px] flex-1 flex-col gap-2.5"></div>
+          <div id="col-Unassigned" class="flex min-h-[150px] flex-1 flex-col gap-2.5"></div>
         </div>
 
-        <!-- Column 2: Efe -->
+        <!-- Column 2: Efe (Blue) -->
         <div class="flex flex-col rounded-2xl border border-slate-200/90 bg-slate-100/70 p-3 transition-colors"
              data-column="Efe"
              ondragover="handleDragOver(event)"
@@ -159,10 +238,10 @@
             </div>
             <span id="count-Efe" class="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-blue-700 shadow-sm">0</span>
           </div>
-          <div id="col-Efe" class="flex min-h-[140px] flex-1 flex-col gap-2.5"></div>
+          <div id="col-Efe" class="flex min-h-[150px] flex-1 flex-col gap-2.5"></div>
         </div>
 
-        <!-- Column 3: Aashika -->
+        <!-- Column 3: Aashika (Emerald) -->
         <div class="flex flex-col rounded-2xl border border-slate-200/90 bg-slate-100/70 p-3 transition-colors"
              data-column="Aashika"
              ondragover="handleDragOver(event)"
@@ -175,10 +254,10 @@
             </div>
             <span id="count-Aashika" class="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-emerald-700 shadow-sm">0</span>
           </div>
-          <div id="col-Aashika" class="flex min-h-[140px] flex-1 flex-col gap-2.5"></div>
+          <div id="col-Aashika" class="flex min-h-[150px] flex-1 flex-col gap-2.5"></div>
         </div>
 
-        <!-- Column 4: Aysun -->
+        <!-- Column 4: Aysun (Amber) -->
         <div class="flex flex-col rounded-2xl border border-slate-200/90 bg-slate-100/70 p-3 transition-colors"
              data-column="Aysun"
              ondragover="handleDragOver(event)"
@@ -191,49 +270,21 @@
             </div>
             <span id="count-Aysun" class="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-amber-700 shadow-sm">0</span>
           </div>
-          <div id="col-Aysun" class="flex min-h-[140px] flex-1 flex-col gap-2.5"></div>
+          <div id="col-Aysun" class="flex min-h-[150px] flex-1 flex-col gap-2.5"></div>
         </div>
       </section>
     </div>
 
     <!-- ==================== TAB 2: CLASS FILES ==================== -->
     <div id="view-files" class="hidden space-y-5">
-
-      <!-- Our PowerPoint Link Card -->
-      <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 class="text-sm font-bold text-slate-900">Our PowerPoint Link</h2>
-        <p class="mt-0.5 text-xs text-slate-500">Paste and save our shared PowerPoint Online link so everyone can open it anytime.</p>
-        <form id="ppt-link-form" class="mt-3 flex flex-col gap-2 sm:flex-row">
-          <input id="ppt-url-input"
-                 type="url"
-                 placeholder="https://bhccbos-my.sharepoint.com/..."
-                 class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none" />
-          <div class="flex gap-2">
-            <button type="submit" class="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800">
-              Save
-            </button>
-            <a id="ppt-open-btn"
-               href="#"
-               target="_blank"
-               rel="noopener noreferrer"
-               class="hidden inline-flex items-center gap-1 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700">
-              Open &rarr;
-            </a>
-          </div>
-        </form>
-      </section>
-
-      <!-- Original Class Files Section -->
       <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="border-b border-slate-100 bg-slate-50/80 p-4">
           <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 class="text-sm font-bold text-slate-900">Original Class Files</h2>
-              <p class="text-[11px] text-slate-500">Switch between our Chapter 3 slides, grader instructions, and Excel movie data.</p>
+              <h2 class="text-sm font-bold text-slate-900">Class Files</h2>
+              <p class="text-[11px] text-slate-500">Loaded directly from our GitHub repository. Select a file to preview or download.</p>
             </div>
-
-            <!-- Open & Download Buttons -->
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <a id="office-open-tab"
                  href="#"
                  target="_blank"
@@ -252,504 +303,1569 @@
             </div>
           </div>
 
-          <!-- Pill Tabs -->
-          <div class="mt-3 flex flex-wrap gap-2">
-            <button id="pill-pptx" onclick="selectOfficeFile('pptx')" class="rounded-full border border-slate-900 bg-slate-900 px-4 py-1.5 text-xs font-semibold text-white transition">
-              Chapter 3 Slides (.pptx)
-            </button>
-            <button id="pill-docx" onclick="selectOfficeFile('docx')" class="rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100">
-              Grader Steps (.docx)
-            </button>
-            <button id="pill-xlsx" onclick="selectOfficeFile('xlsx')" class="rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100">
-              Movie Data (.xlsx)
-            </button>
+          <!-- Dynamic File Selector Cards/Tabs -->
+          <div id="repo-files-tabs" class="mt-3 flex flex-wrap gap-2">
+            <span class="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs text-slate-500">Loading repository files...</span>
           </div>
         </div>
 
-        <!-- Active File Bar -->
+        <!-- Active File Status Bar -->
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-white px-4 py-2 text-[11px] text-slate-500">
-          <span id="office-file-title" class="font-medium text-slate-700">Viewing: Chapter 3 Slides (.pptx)</span>
-          <span>Microsoft Office Online Viewer &bull; If it takes a second to load, use <strong>Open in New Tab</strong> or <strong>Download</strong>.</span>
+          <span id="office-file-title" class="font-medium text-slate-700">Viewing: Loading...</span>
+          <span>Microsoft Office Online Viewer &bull; If preview is slow, click <strong>Open in New Tab</strong> or <strong>Download</strong>.</span>
         </div>
 
-        <!-- Responsive Embedded Office Viewer -->
+        <!-- Embedded Microsoft Office Online Viewer -->
         <div class="relative w-full bg-slate-100">
           <iframe id="office-viewer-frame"
                   title="Microsoft Office Online Document Viewer"
-                  class="h-[480px] w-full border-0 md:h-[600px]"
+                  class="h-[480px] w-full border-0 md:h-[620px]"
                   loading="lazy"
                   allowfullscreen>
           </iframe>
         </div>
       </section>
     </div>
+
+    <!-- ==================== TAB 3: TEAM CHAT ==================== -->
+    <div id="view-chat" class="hidden">
+      <section id="chat-drop-zone" class="chat-shell relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <!-- Drag & Drop Overlay -->
+        <div id="chat-drop-overlay" class="pointer-events-none absolute inset-0 z-20 hidden flex-col items-center justify-center gap-2 border-2 border-dashed border-blue-500 bg-blue-50/90 backdrop-blur-xs">
+          <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-md">
+            <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-blue-900">Drop file to attach in Team Chat</p>
+          <p class="text-xs text-blue-700">Images, GIFs, PDF, DOCX, XLSX, CSV, PPTX, TXT (max 5 MB)</p>
+        </div>
+
+        <!-- Chat Header: Identity Selector + Message Count -->
+        <div class="flex flex-col gap-2.5 border-b border-slate-200 bg-slate-50/90 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold text-slate-600">Chatting as:</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="user-btn-Efe" onclick="selectChatUser('Efe')" class="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100">
+                Efe
+              </button>
+              <button type="button" id="user-btn-Aashika" onclick="selectChatUser('Aashika')" class="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100">
+                Aashika
+              </button>
+              <button type="button" id="user-btn-Aysun" onclick="selectChatUser('Aysun')" class="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100">
+                Aysun
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 text-[11px] text-slate-500">
+            <span class="inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+            <span id="chat-count-label">0 messages</span>
+          </div>
+        </div>
+
+        <!-- Message List -->
+        <div id="chat-messages" class="flex-1 space-y-3.5 overflow-y-auto bg-slate-50/50 p-3.5 sm:p-5">
+          <div class="flex h-full items-center justify-center text-xs text-slate-400">
+            Loading team chat...
+          </div>
+        </div>
+
+        <!-- GIF Picker Popover (positioned cleanly above input bar) -->
+        <div id="gif-popover" class="hidden border-t border-slate-200 bg-white p-3 shadow-inner">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-800">Send a GIF</span>
+            <button type="button" onclick="toggleGifPopover(false)" class="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600" aria-label="Close GIF picker">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <!-- Direct GIF URL Form -->
+          <div class="mt-2 flex gap-2">
+            <input id="gif-url-input"
+                   type="url"
+                   placeholder="Paste any direct .gif URL..."
+                   class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none" />
+            <button type="button" onclick="sendCustomGifUrl()" class="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800">
+              Send GIF
+            </button>
+          </div>
+          <!-- Built-in Quick Reaction GIFs -->
+          <div id="gif-presets-grid" class="mt-2.5 grid grid-cols-3 gap-2 sm:grid-cols-6"></div>
+        </div>
+
+        <!-- Attachment Preview Bar -->
+        <div id="attachment-preview-bar" class="hidden border-t border-slate-200 bg-slate-50 px-3.5 py-2.5">
+          <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-xs">
+            <div class="flex min-w-0 items-center gap-2.5">
+              <div id="attachment-preview-thumb" class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 text-xs font-bold text-slate-600"></div>
+              <div class="min-w-0">
+                <p id="attachment-preview-name" class="truncate text-xs font-semibold text-slate-800"></p>
+                <p id="attachment-preview-meta" class="text-[11px] text-slate-500"></p>
+              </div>
+            </div>
+            <button type="button" onclick="clearPendingAttachment()" class="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600" title="Remove attachment">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Chat Input Bar -->
+        <form id="chat-form" class="flex items-end gap-2 border-t border-slate-200 bg-white p-2.5 sm:p-3">
+          <!-- Hidden File Input -->
+          <input id="chat-file-input"
+                 type="file"
+                 class="hidden"
+                 accept="image/*,.gif,.pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt" />
+
+          <!-- Attach File Button -->
+          <button type="button"
+                  onclick="document.getElementById('chat-file-input').click()"
+                  title="Attach file (Image, GIF, PDF, DOCX, XLSX, CSV, PPTX, TXT - max 5MB)"
+                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+            </svg>
+          </button>
+
+          <!-- GIF Button -->
+          <button type="button"
+                  id="gif-toggle-btn"
+                  onclick="toggleGifPopover()"
+                  title="Send a GIF"
+                  class="flex h-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-bold tracking-wide text-slate-700 transition hover:bg-slate-100 hover:text-slate-900">
+            GIF
+          </button>
+
+          <!-- Auto-Expanding Textarea -->
+          <textarea id="chat-input"
+                    rows="1"
+                    placeholder="Message the team... (Enter to send, paste screenshot)"
+                    class="max-h-32 min-h-[40px] flex-1 resize-none rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs leading-snug text-slate-900 transition focus:border-blue-500 focus:bg-white focus:outline-none sm:text-sm"></textarea>
+
+          <!-- Send Button -->
+          <button type="submit"
+                  id="chat-send-btn"
+                  class="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3.5 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-50 sm:px-4 sm:text-sm">
+            <span>Send</span>
+            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7" />
+            </svg>
+          </button>
+        </form>
+      </section>
+    </div>
   </main>
 
   <!-- ==================== ADD SLIDE MODAL ==================== -->
-  <div id="modal-backdrop" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
-    <div id="add-slide-modal" class="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
+  <div id="add-slide-backdrop" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
       <h3 class="text-sm font-bold text-slate-900">Add a New Slide</h3>
       <form id="add-slide-form" class="mt-3 space-y-3">
         <div>
-          <label class="block text-xs font-medium text-slate-700">Slide Title</label>
+          <label for="new-slide-title" class="block text-xs font-medium text-slate-700">Slide Title</label>
           <input id="new-slide-title" type="text" required placeholder="e.g., 15. Extra Chart Example" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-blue-500 focus:outline-none" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-700">Put under</label>
+          <label for="new-slide-col" class="block text-xs font-medium text-slate-700">Column</label>
           <select id="new-slide-col" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs focus:border-blue-500 focus:outline-none">
-            <option value="Unassigned">Slide Parts</option>
+            <option value="Unassigned">Unassigned</option>
             <option value="Efe">Efe</option>
             <option value="Aashika">Aashika</option>
             <option value="Aysun">Aysun</option>
           </select>
         </div>
         <div class="flex justify-end gap-2 pt-1">
-          <button type="button" onclick="closeModals()" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600">Cancel</button>
-          <button type="submit" class="rounded-lg bg-slate-900 px-4 py-1.5 text-xs font-semibold text-white">Add Slide</button>
+          <button type="button" onclick="closeAddSlideModal()" class="rounded-xl border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="rounded-xl bg-slate-900 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800">Add Slide</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Toast Notification -->
-  <div id="toast" class="pointer-events-none fixed bottom-5 right-5 z-50 translate-y-4 rounded-xl bg-slate-900 px-4 py-2 text-xs font-medium text-white opacity-0 shadow-lg transition-all duration-300">
+  <!-- ==================== CUSTOM CONFIRMATION MODAL (NO window.confirm) ==================== -->
+  <div id="confirm-backdrop" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
+      <div class="flex items-start gap-3">
+        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+        </div>
+        <div>
+          <h3 id="confirm-title" class="text-sm font-bold text-slate-900">Delete item?</h3>
+          <p id="confirm-message" class="mt-1 text-xs leading-relaxed text-slate-500">This action cannot be undone.</p>
+        </div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button type="button" onclick="closeConfirmModal()" class="rounded-xl border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50">Cancel</button>
+        <button type="button" id="confirm-action-btn" class="rounded-xl bg-rose-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-700">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FULLSCREEN IMAGE / GIF LIGHTBOX ==================== -->
+  <div id="lightbox-backdrop" class="fixed inset-0 z-50 hidden flex-col items-center justify-center bg-slate-950/85 p-4 backdrop-blur-xs" onclick="if(event.target === this) closeLightbox()">
+    <div class="mb-3 flex w-full max-w-4xl items-center justify-between gap-3">
+      <p id="lightbox-caption" class="truncate text-xs font-medium text-white/90"></p>
+      <div class="flex items-center gap-2">
+        <button type="button" id="lightbox-download-btn" class="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-white/25">
+          <span>Download</span>
+          <span aria-hidden="true">&darr;</span>
+        </button>
+        <button type="button" onclick="closeLightbox()" class="rounded-xl bg-white/15 p-1.5 text-white transition hover:bg-white/25" aria-label="Close preview">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <img id="lightbox-img" src="" alt="Preview" class="max-h-[80vh] max-w-full rounded-2xl object-contain shadow-2xl" />
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 right-5 z-50 translate-y-4 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-medium text-white opacity-0 shadow-lg transition-all duration-300">
     Saved
   </div>
 
-  <!-- ==================== FIREBASE & APP LOGIC ==================== -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-
-    // ==================== FIREBASE CONFIG ====================
-    const firebaseConfig = {
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    // ==================== CONSTANTS & CONFIGURATION ====================
+    const FIREBASE_CONFIG = {
       databaseURL: "https://cit-234-charts-presentation-default-rtdb.firebaseio.com"
     };
 
-    const DB_PATH = "cit234_presentation";
-    const CACHE_KEY = "cit234_presentation_cache_v1";
+    const ROOT_PATH = "cit234_presentation";
+    const GITHUB_REPO_API = "https://api.github.com/repos/efeyagizozer-qa/CIT-234-Charts-Presentation/contents/";
+    const GITHUB_PAGES_BASE = "https://efeyagizozer-qa.github.io/CIT-234-Charts-Presentation/";
+    const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
-    // ==================== DEFAULT DATA ====================
-    const DEFAULT_TEAM_NOTE = "This is a general structure for our presentation—I'm open to any ideas or changes. Good luck everyone!";
+    const CACHE_KEYS = {
+      board: "cit234_board_cache_v2",
+      chat: "cit234_chat_cache_v2",
+      user: "cit234_chat_user_v2",
+      lastRead: "cit234_chat_last_read_v2"
+    };
 
-    const DEFAULT_SLIDES = [
-      { id: "s01", order: 1, title: "1. Title & Overview", column: "Unassigned", status: "none" },
-      { id: "s02", order: 2, title: "2. Why Use Charts?", column: "Unassigned", status: "none" },
-      { id: "s03", order: 3, title: "3. Basic Chart Types (Column, Bar, Pie, Line)", column: "Unassigned", status: "none" },
-      { id: "s04", order: 4, title: "4. Creating a Basic Chart", column: "Unassigned", status: "none" },
-      { id: "s05", order: 5, title: "5. Moving, Sizing & Printing Charts", column: "Unassigned", status: "none" },
-      { id: "s06", order: 6, title: "6. Recommended Charts & Quick Analysis", column: "Unassigned", status: "none" },
-      { id: "s07", order: 7, title: "7. Combo Charts & Other Chart Types", column: "Unassigned", status: "none" },
-      { id: "s08", order: 8, title: "8. Chart Elements (Titles, Labels, Gridlines)", column: "Unassigned", status: "none" },
-      { id: "s09", order: 9, title: "9. Formatting Axes & Data Series", column: "Unassigned", status: "none" },
-      { id: "s10", order: 10, title: "10. Chart Styles & Colors", column: "Unassigned", status: "none" },
-      { id: "s11", order: 11, title: "11. Modifying Data Source & Filters", column: "Unassigned", status: "none" },
-      { id: "s12", order: 12, title: "12. Sparklines (Line, Column, Win/Loss)", column: "Unassigned", status: "none" },
-      { id: "s13", order: 13, title: "13. Live Demo: Movie Streaming Data", column: "Unassigned", status: "none" },
-      { id: "s14", order: 14, title: "14. Summary & Q&A", column: "Unassigned", status: "none" }
-    ];
+    const COLUMNS = ["Unassigned", "Efe", "Aashika", "Aysun"];
 
-    const OFFICE_FILES = {
-      pptx: {
-        label: "Chapter 3 Slides (.pptx)",
-        url: "https://efeyagizozer-qa.github.io/CIT-234-Charts-Presentation/Ch-e03-PPTaccessible.pptx"
+    const USER_STYLES = {
+      Efe: {
+        pillActive: "rounded-full border border-blue-600 bg-blue-600 px-3 py-1 text-xs font-semibold text-white shadow-xs transition",
+        bubbleSelf: "bg-blue-600 text-white",
+        nameText: "text-blue-600",
+        badgeBg: "bg-blue-50 text-blue-700"
       },
-      docx: {
-        label: "Grader Steps (.docx)",
-        url: "https://efeyagizozer-qa.github.io/CIT-234-Charts-Presentation/Exp25_Excel_Ch03_CumulativeAssessment_Variation_Movies_Instructions.docx"
+      Aashika: {
+        pillActive: "rounded-full border border-emerald-600 bg-emerald-600 px-3 py-1 text-xs font-semibold text-white shadow-xs transition",
+        bubbleSelf: "bg-emerald-600 text-white",
+        nameText: "text-emerald-600",
+        badgeBg: "bg-emerald-50 text-emerald-700"
       },
-      xlsx: {
-        label: "Movie Data (.xlsx)",
-        url: "https://efeyagizozer-qa.github.io/CIT-234-Charts-Presentation/Ozer_Exp25_Excel_Ch03_CumulativeAssessment_Variation_Movies.xlsx"
+      Aysun: {
+        pillActive: "rounded-full border border-amber-500 bg-amber-500 px-3 py-1 text-xs font-semibold text-white shadow-xs transition",
+        bubbleSelf: "bg-amber-500 text-white",
+        nameText: "text-amber-600",
+        badgeBg: "bg-amber-50 text-amber-700"
       }
     };
 
+    const DEFAULT_SLIDES = [
+      { id: "s1", title: "1. Title Slide & Team Intro", assignee: "Unassigned", status: "not_started" },
+      { id: "s2", title: "2. Chapter 3 Overview: Why Charts Matter", assignee: "Unassigned", status: "not_started" },
+      { id: "s3", title: "3. Selecting Data & Creating a Column Chart", assignee: "Unassigned", status: "not_started" },
+      { id: "s4", title: "4. Bar Charts vs. Column Charts", assignee: "Unassigned", status: "not_started" },
+      { id: "s5", title: "5. Line Charts for Trends Over Time", assignee: "Unassigned", status: "not_started" },
+      { id: "s6", title: "6. Pie & Doughnut Charts (Parts of a Whole)", assignee: "Unassigned", status: "not_started" },
+      { id: "s7", title: "7. Combo Charts & Secondary Axes", assignee: "Unassigned", status: "not_started" },
+      { id: "s8", title: "8. Moving, Sizing & Chart Sheets", assignee: "Unassigned", status: "not_started" },
+      { id: "s9", title: "9. Chart Elements (Titles, Labels, Legends)", assignee: "Unassigned", status: "not_started" },
+      { id: "s10", title: "10. Chart Styles, Colors & Filters", assignee: "Unassigned", status: "not_started" },
+      { id: "s11", title: "11. Creating & Customizing Sparklines", assignee: "Unassigned", status: "not_started" },
+      { id: "s12", title: "12. Excel Movie Data Walkthrough", assignee: "Unassigned", status: "not_started" },
+      { id: "s13", title: "13. Common Chart Mistakes to Avoid", assignee: "Unassigned", status: "not_started" },
+      { id: "s14", title: "14. Summary & Q&A", assignee: "Unassigned", status: "not_started" }
+    ];
+
+    const PRESET_GIFS = [
+      { label: "Thumbs Up", url: "https://media.giphy.com/media/111ebonMs90YLu/giphy.gif" },
+      { label: "Party", url: "https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif" },
+      { label: "Clap", url: "https://media.giphy.com/media/nbvFVPiEiJH6JOGIok/giphy.gif" },
+      { label: "Working", url: "https://media.giphy.com/media/JIX9t2j0ZTN9S/giphy.gif" },
+      { label: "Mind Blown", url: "https://media.giphy.com/media/26ufdipQqU2lhNA4g/giphy.gif" },
+      { label: "Coffee", url: "https://media.giphy.com/media/3oriO04qxVReM5rJEA/giphy.gif" }
+    ];
+
     // ==================== STATE ====================
+    let db = null;
+    let slidesRef = null;
+    let teamNoteRef = null;
+    let pptLinkRef = null;
+    let chatRef = null;
+
     let appState = {
-      slides: structuredClone(DEFAULT_SLIDES),
-      teamNote: DEFAULT_TEAM_NOTE,
+      slides: [],
+      teamNote: "",
       pptLink: ""
     };
 
-    let db = null;
-    let dbRef = null;
-    let draggedId = null;
+    let chatMessages = [];
+    let activeTab = "slides";
+    let currentChatUser = loadStoredUser();
+    let lastReadTimestamp = Number(localStorage.getItem(CACHE_KEYS.lastRead) || "0");
+    let pendingAttachment = null; // { name, type, size, dataUrl, isGifUrl }
+    let draggedSlideId = null;
     let noteSaveTimer = null;
+    let noteExpanded = false;
+    let isNoteFocused = false;
+    let confirmCallback = null;
+    let toastTimer = null;
+    let repoFiles = [];
+    let selectedRepoFile = null;
+    let lightboxCurrentData = null;
 
-    // ==================== HELPERS ====================
-    function esc(str = "") {
-      return String(str)
+    // ==================== UTILITY HELPERS ====================
+    function esc(str) {
+      return String(str ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
-    function setSyncStatus(mode, text) {
+    function loadStoredUser() {
+      try {
+        const saved = localStorage.getItem(CACHE_KEYS.user);
+        if (saved && USER_STYLES[saved]) return saved;
+      } catch (e) {}
+      return "Efe";
+    }
+
+    function formatFileSize(bytes) {
+      if (!bytes || bytes < 1024) return (bytes || 0) + " B";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+      return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+    }
+
+    function formatTime(ts) {
+      if (!ts) return "";
+      const d = new Date(ts);
+      return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.className = `pointer-events-none fixed bottom-5 right-5 z-50 rounded-xl px-4 py-2.5 text-xs font-medium text-white shadow-lg transition-all duration-300 ${
+        isError ? "bg-rose-600" : "bg-slate-900"
+      }`;
+      requestAnimationFrame(() => {
+        el.classList.remove("opacity-0", "translate-y-4");
+        el.classList.add("opacity-100", "translate-y-0");
+      });
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove("opacity-100", "translate-y-0");
+        el.classList.add("opacity-0", "translate-y-4");
+      }, 2600);
+    }
+
+    function setSyncStatus(state, text) {
       const dot = document.getElementById("sync-dot");
       const label = document.getElementById("sync-label");
+      if (!dot || !label) return;
       label.textContent = text;
-      if (mode === "synced") {
+      if (state === "synced") {
         dot.className = "h-2 w-2 rounded-full bg-emerald-500";
-      } else if (mode === "saving") {
+      } else if (state === "connecting") {
         dot.className = "h-2 w-2 rounded-full bg-amber-400 animate-pulse";
       } else {
         dot.className = "h-2 w-2 rounded-full bg-slate-400";
       }
     }
 
-    function showToast(msg) {
-      const toast = document.getElementById("toast");
-      toast.textContent = msg;
-      toast.classList.remove("opacity-0", "translate-y-4");
-      toast.classList.add("opacity-100", "translate-y-0");
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => {
-        toast.classList.remove("opacity-100", "translate-y-0");
-        toast.classList.add("opacity-0", "translate-y-4");
-      }, 2000);
+    // Normalize legacy status values from earlier versions if present
+    function normalizeStatus(status) {
+      if (!status) return "not_started";
+      const s = String(status).toLowerCase().trim();
+      if (s === "done" || s === "completed" || s === "green") return "done";
+      if (s === "in_progress" || s === "wip" || s === "working" || s === "yellow") return "in_progress";
+      return "not_started";
     }
 
-    function saveCache() {
+    function normalizeAssignee(assignee) {
+      if (COLUMNS.includes(assignee)) return assignee;
+      return "Unassigned";
+    }
+
+    function normalizeSlidesFromDb(raw) {
+      if (!raw) return [];
+      const arr = Array.isArray(raw) ? raw : Object.values(raw);
+      return arr
+        .filter(Boolean)
+        .map((item, idx) => ({
+          id: item.id || `slide_${idx}_${Date.now()}`,
+          title: item.title || `Slide ${idx + 1}`,
+          assignee: normalizeAssignee(item.assignee || item.owner || item.column),
+          status: normalizeStatus(item.status)
+        }));
+    }
+
+    // Convert Base64 Data URL to Blob for reliable PDF preview & downloads
+    function dataUrlToBlob(dataUrl) {
+      const parts = dataUrl.split(",");
+      const mimeMatch = parts[0].match(/:(.*?);/);
+      const mime = mimeMatch ? mimeMatch[1] : "application/octet-stream";
+      const binary = atob(parts[1]);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return new Blob([bytes], { type: mime });
+    }
+
+    function triggerDownload(urlOrDataUrl, filename) {
       try {
-        localStorage.setItem(CACHE_KEY, JSON.stringify(appState));
-      } catch (e) {
-        console.warn("localStorage unavailable:", e);
+        if (urlOrDataUrl.startsWith("data:")) {
+          const blob = dataUrlToBlob(urlOrDataUrl);
+          const blobUrl = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = blobUrl;
+          a.download = filename || "download";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
+        } else {
+          const a = document.createElement("a");
+          a.href = urlOrDataUrl;
+          a.download = filename || "download";
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+        }
+      } catch (err) {
+        console.error("Download error:", err);
+        showToast("Could not download file.", true);
       }
     }
 
-    function loadCache() {
+    function openPdfPreview(dataUrl) {
       try {
-        const raw = localStorage.getItem(CACHE_KEY);
+        const blob = dataUrlToBlob(dataUrl);
+        const blobUrl = URL.createObjectURL(blob);
+        window.open(blobUrl, "_blank", "noopener,noreferrer");
+      } catch (err) {
+        console.error("PDF preview error:", err);
+        showToast("Could not open PDF preview.", true);
+      }
+    }
+
+    // ==================== LOCALSTORAGE CACHE ====================
+    function saveBoardCache() {
+      try {
+        localStorage.setItem(CACHE_KEYS.board, JSON.stringify(appState));
+      } catch (e) {}
+    }
+
+    function loadBoardCache() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEYS.board);
         if (!raw) return;
         const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.slides) && parsed.slides.length) {
-          appState = {
-            slides: parsed.slides,
-            teamNote: typeof parsed.teamNote === "string" ? parsed.teamNote : DEFAULT_TEAM_NOTE,
-            pptLink: typeof parsed.pptLink === "string" ? parsed.pptLink : ""
-          };
+        if (parsed && typeof parsed === "object") {
+          if (Array.isArray(parsed.slides)) appState.slides = normalizeSlidesFromDb(parsed.slides);
+          if (typeof parsed.teamNote === "string") appState.teamNote = parsed.teamNote;
+          if (typeof parsed.pptLink === "string") appState.pptLink = parsed.pptLink;
         }
-      } catch (e) {
-        console.warn("Cache load error:", e);
-      }
+      } catch (e) {}
     }
 
-    // Save entire state to Firebase Realtime Database + localStorage
-    async function persistState(toastMsg = "") {
-      saveCache();
-      setSyncStatus("saving", "Saving...");
-      if (dbRef) {
-        try {
-          await set(dbRef, appState);
-          setSyncStatus("synced", "Live Synced");
-        } catch (err) {
-          console.error("Firebase save error:", err);
-          setSyncStatus("offline", "Local Cache");
-        }
-      } else {
-        setSyncStatus("offline", "Local Cache");
-      }
-      if (toastMsg) showToast(toastMsg);
-    }
-
-    // ==================== INITIALIZATION ====================
-    function initApp() {
-      // 1. Load fast cache first so UI renders immediately
-      loadCache();
-      renderAll();
-      selectOfficeFile("pptx");
-
-      // 2. Connect to Firebase Realtime Database
+    function saveChatCache() {
       try {
-        const app = initializeApp(firebaseConfig);
-        db = getDatabase(app);
-        dbRef = ref(db, DB_PATH);
-
-        onValue(dbRef, (snapshot) => {
-          const data = snapshot.val();
-          if (data && Array.isArray(data.slides) && data.slides.length) {
-            appState = {
-              slides: data.slides,
-              teamNote: typeof data.teamNote === "string" ? data.teamNote : DEFAULT_TEAM_NOTE,
-              pptLink: typeof data.pptLink === "string" ? data.pptLink : ""
+        // Avoid blowing up localStorage 5MB quota with large Base64 payloads
+        const lightweight = chatMessages.slice(-60).map(m => {
+          if (m.attachment && m.attachment.dataUrl && m.attachment.dataUrl.length > 150000) {
+            return {
+              ...m,
+              attachment: { ...m.attachment, dataUrl: "", cachedOmitted: true }
             };
-            saveCache();
-            renderAll();
-            setSyncStatus("synced", "Live Synced");
-          } else {
-            // Seed database on first run
-            persistState();
           }
-        }, (error) => {
-          console.error("Firebase listen error:", error);
-          setSyncStatus("offline", "Local Cache");
+          return m;
         });
-      } catch (err) {
-        console.error("Firebase init error:", err);
-        setSyncStatus("offline", "Local Cache");
+        localStorage.setItem(CACHE_KEYS.chat, JSON.stringify(lightweight));
+      } catch (e) {}
+    }
+
+    function loadChatCache() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEYS.chat);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) chatMessages = parsed;
+      } catch (e) {}
+    }
+
+    // ==================== CUSTOM CONFIRMATION MODAL ====================
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById("confirm-title").textContent = title;
+      document.getElementById("confirm-message").textContent = message;
+      confirmCallback = onConfirm;
+      const backdrop = document.getElementById("confirm-backdrop");
+      backdrop.classList.remove("hidden");
+      backdrop.classList.add("flex");
+    }
+
+    function closeConfirmModal() {
+      confirmCallback = null;
+      const backdrop = document.getElementById("confirm-backdrop");
+      backdrop.classList.add("hidden");
+      backdrop.classList.remove("flex");
+    }
+
+    document.getElementById("confirm-action-btn").addEventListener("click", () => {
+      const fn = confirmCallback;
+      closeConfirmModal();
+      if (typeof fn === "function") fn();
+    });
+
+    // ==================== LIGHTBOX ====================
+    function openLightbox(src, caption) {
+      lightboxCurrentData = { src, caption };
+      document.getElementById("lightbox-img").src = src;
+      document.getElementById("lightbox-caption").textContent = caption || "Image Preview";
+      const el = document.getElementById("lightbox-backdrop");
+      el.classList.remove("hidden");
+      el.classList.add("flex");
+    }
+
+    function closeLightbox() {
+      const el = document.getElementById("lightbox-backdrop");
+      el.classList.add("hidden");
+      el.classList.remove("flex");
+      document.getElementById("lightbox-img").src = "";
+      lightboxCurrentData = null;
+    }
+
+    document.getElementById("lightbox-download-btn").addEventListener("click", () => {
+      if (!lightboxCurrentData) return;
+      triggerDownload(lightboxCurrentData.src, lightboxCurrentData.caption || "image.png");
+    });
+
+    // ==================== TAB NAVIGATION ====================
+    function switchTab(tab) {
+      activeTab = tab;
+      const isSlides = tab === "slides";
+      const isFiles = tab === "files";
+      const isChat = tab === "chat";
+
+      document.getElementById("view-slides").classList.toggle("hidden", !isSlides);
+      document.getElementById("view-files").classList.toggle("hidden", !isFiles);
+      document.getElementById("view-chat").classList.toggle("hidden", !isChat);
+
+      const activeClass = "flex items-center justify-center rounded-lg bg-white px-3 py-2 text-xs font-semibold text-slate-900 shadow-sm transition sm:px-4";
+      const idleClass = "flex items-center justify-center rounded-lg px-3 py-2 text-xs font-medium text-slate-600 transition hover:text-slate-900 sm:px-4";
+
+      document.getElementById("tab-slides-btn").className = isSlides ? activeClass : idleClass;
+      document.getElementById("tab-files-btn").className = isFiles ? activeClass : idleClass;
+      document.getElementById("tab-chat-btn").className = `relative gap-1.5 ${isChat ? activeClass : idleClass}`;
+
+      if (isChat) {
+        markChatRead();
+        scrollChatToBottom(false);
       }
     }
 
-    // ==================== RENDERING ====================
-    function renderAll() {
-      renderBoard();
-      renderTeamNote();
-      renderPptLink();
-    }
-
-    function renderBoard() {
-      const columns = ["Unassigned", "Efe", "Aashika", "Aysun"];
+    // ==================== TAB 1: SLIDE PARTS BOARD ====================
+    function renderProgress() {
       const total = appState.slides.length;
-      const doneCount = appState.slides.filter(s => s.status === "done").length;
-      const pct = total ? Math.round((doneCount / total) * 100) : 0;
-
+      const done = appState.slides.filter(s => s.status === "done").length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
       document.getElementById("top-progress-bar").style.width = `${pct}%`;
-      document.getElementById("top-progress-text").textContent = `${doneCount} / ${total} Done`;
-
-      columns.forEach(col => {
-        const list = appState.slides
-          .filter(s => (s.column || "Unassigned") === col)
-          .sort((a, b) => (a.order || 999) - (b.order || 999));
-
-        document.getElementById(`count-${col}`).textContent = `${list.length}`;
-
-        const container = document.getElementById(`col-${col}`);
-        if (!list.length) {
-          container.innerHTML = `
-            <div class="flex flex-1 items-center justify-center rounded-xl border border-dashed border-slate-300/80 p-6 text-center text-[11px] text-slate-400">
-              Drop slides here
-            </div>`;
-          return;
-        }
-
-        container.innerHTML = list.map(s => {
-          let cardStyle = "bg-white border-slate-200";
-          if (s.status === "wip") cardStyle = "bg-amber-50/90 border-amber-300";
-          if (s.status === "done") cardStyle = "bg-emerald-50/90 border-emerald-300";
-
-          const wipActive = s.status === "wip"
-            ? "bg-amber-200/80 border-amber-400 text-amber-950 font-semibold"
-            : "bg-white/80 border-slate-200 text-slate-600 hover:bg-amber-50";
-
-          const doneActive = s.status === "done"
-            ? "bg-emerald-200/80 border-emerald-400 text-emerald-950 font-semibold"
-            : "bg-white/80 border-slate-200 text-slate-600 hover:bg-emerald-50";
-
-          return `
-            <div draggable="true"
-                 ondragstart="handleDragStart(event, '${s.id}')"
-                 ondragend="handleDragEnd(event)"
-                 class="cursor-grab rounded-xl border p-3.5 shadow-sm transition active:cursor-grabbing ${cardStyle}">
-              <div class="flex items-start justify-between gap-2">
-                <p contenteditable="true"
-                   spellcheck="false"
-                   onblur="saveSlideTitle('${s.id}', this.innerText)"
-                   onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}"
-                   title="Click to edit title"
-                   class="cursor-text rounded px-1 -mx-1 text-xs font-semibold leading-snug text-slate-900 focus:bg-white/90 focus:outline-none focus:ring-1 focus:ring-blue-400">${esc(s.title)}</p>
-
-                <!-- Mobile Move Dropdown -->
-                <select onchange="moveSlide('${s.id}', this.value)"
-                        aria-label="Move slide"
-                        class="shrink-0 cursor-pointer rounded-full border border-slate-200 bg-white/90 px-2 py-0.5 text-[10px] font-medium text-slate-600 focus:outline-none">
-                  <option value="" disabled selected>Move to...</option>
-                  <option value="Unassigned" ${col === "Unassigned" ? "disabled" : ""}>Slide Parts</option>
-                  <option value="Efe" ${col === "Efe" ? "disabled" : ""}>Efe</option>
-                  <option value="Aashika" ${col === "Aashika" ? "disabled" : ""}>Aashika</option>
-                  <option value="Aysun" ${col === "Aysun" ? "disabled" : ""}>Aysun</option>
-                </select>
-              </div>
-
-              <!-- Status Toggle Buttons -->
-              <div class="mt-3 flex items-center gap-1.5">
-                <button onclick="toggleStatus('${s.id}', 'wip')"
-                        class="flex-1 rounded-lg border px-2 py-1.5 text-[11px] transition ${wipActive}">
-                  Work in Progress
-                </button>
-                <button onclick="toggleStatus('${s.id}', 'done')"
-                        class="flex-1 rounded-lg border px-2 py-1.5 text-[11px] transition ${doneActive}">
-                  Done
-                </button>
-              </div>
-            </div>`;
-        }).join("");
-      });
-    }
-
-    function renderTeamNote() {
-      const textarea = document.getElementById("team-note-input");
-      if (document.activeElement !== textarea) {
-        textarea.value = appState.teamNote;
-      }
+      document.getElementById("top-progress-text").textContent = `${done}/${total} Done`;
     }
 
     function renderPptLink() {
       const input = document.getElementById("ppt-url-input");
       const openBtn = document.getElementById("ppt-open-btn");
       if (document.activeElement !== input) {
-        input.value = appState.pptLink;
+        input.value = appState.pptLink || "";
       }
-      if (appState.pptLink) {
-        openBtn.href = appState.pptLink;
+      if (appState.pptLink && appState.pptLink.trim()) {
+        openBtn.href = appState.pptLink.trim();
         openBtn.classList.remove("hidden");
       } else {
         openBtn.classList.add("hidden");
       }
     }
 
-    // ==================== INTERACTIONS ====================
-    window.handleDragStart = (e, id) => {
-      draggedId = id;
-      e.dataTransfer.effectAllowed = "move";
-      e.dataTransfer.setData("text/plain", id);
-      e.currentTarget.classList.add("dragging");
-    };
+    function renderTeamNote() {
+      const noteInput = document.getElementById("team-note-input");
+      if (!isNoteFocused) {
+        noteInput.value = appState.teamNote || "";
+      }
+    }
 
-    window.handleDragEnd = (e) => {
-      e.currentTarget.classList.remove("dragging");
-      document.querySelectorAll("[data-column]").forEach(el => el.classList.remove("drop-active"));
-    };
+    function getStatusBadgeMeta(status) {
+      if (status === "done") {
+        return {
+          label: "Done",
+          classes: "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100",
+          dot: "bg-emerald-500"
+        };
+      }
+      if (status === "in_progress") {
+        return {
+          label: "Work in Progress",
+          classes: "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100",
+          dot: "bg-amber-500"
+        };
+      }
+      return {
+        label: "Not Started",
+        classes: "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100",
+        dot: "bg-slate-400"
+      };
+    }
 
-    window.handleDragOver = (e) => {
-      e.preventDefault();
-      e.currentTarget.classList.add("drop-active");
-    };
+    function renderBoard() {
+      renderProgress();
 
-    window.handleDragLeave = (e) => {
-      e.currentTarget.classList.remove("drop-active");
-    };
+      COLUMNS.forEach(col => {
+        const container = document.getElementById(`col-${col}`);
+        const countEl = document.getElementById(`count-${col}`);
+        const colSlides = appState.slides.filter(s => s.assignee === col);
+        countEl.textContent = String(colSlides.length);
 
-    window.handleDrop = (e, targetCol) => {
-      e.preventDefault();
-      e.currentTarget.classList.remove("drop-active");
-      const id = e.dataTransfer.getData("text/plain") || draggedId;
-      if (id) moveSlide(id, targetCol);
-    };
+        if (!colSlides.length) {
+          container.innerHTML = `
+            <div class="flex flex-1 items-center justify-center rounded-xl border border-dashed border-slate-300/80 p-4 text-center text-[11px] text-slate-400">
+              Drop slides here
+            </div>`;
+          return;
+        }
 
-    window.moveSlide = (id, targetCol) => {
-      if (!targetCol) return;
-      const slide = appState.slides.find(s => s.id === id);
-      if (!slide || slide.column === targetCol) return;
-      slide.column = targetCol;
+        container.innerHTML = colSlides.map(slide => {
+          const st = getStatusBadgeMeta(slide.status);
+          const optionsHtml = COLUMNS.map(c =>
+            `<option value="${c}" ${c === slide.assignee ? "selected" : ""}>${c}</option>`
+          ).join("");
+
+          return `
+            <article draggable="true"
+                     data-slide-id="${esc(slide.id)}"
+                     ondragstart="handleDragStart(event, '${esc(slide.id)}')"
+                     ondragend="handleDragEnd(event)"
+                     class="group rounded-xl border border-slate-200 bg-white p-3 shadow-xs transition hover:border-slate-300 hover:shadow-sm">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <p onclick="startInlineTitleEdit(this, '${esc(slide.id)}')"
+                     title="Click to edit title"
+                     class="cursor-text rounded-md px-1 py-0.5 text-xs font-semibold leading-snug text-slate-800 transition hover:bg-slate-100">
+                    ${esc(slide.title)}
+                  </p>
+                </div>
+                <button type="button"
+                        onclick="requestDeleteSlide('${esc(slide.id)}')"
+                        title="Delete slide"
+                        class="shrink-0 rounded-lg p-1 text-slate-300 transition hover:bg-rose-50 hover:text-rose-600">
+                  <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </div>
+
+              <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                <!-- Status Toggle Button -->
+                <button type="button"
+                        onclick="cycleSlideStatus('${esc(slide.id)}')"
+                        class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${st.classes}">
+                  <span class="h-1.5 w-1.5 rounded-full ${st.dot}"></span>
+                  <span>${st.label}</span>
+                </button>
+
+                <!-- Mobile-Friendly Move Dropdown -->
+                <select aria-label="Move slide to column"
+                        onchange="moveSlideToColumn('${esc(slide.id)}', this.value)"
+                        class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-600 focus:border-blue-500 focus:bg-white focus:outline-none">
+                  ${optionsHtml}
+                </select>
+              </div>
+            </article>`;
+        }).join("");
+      });
+    }
+
+    function persistSlides() {
+      saveBoardCache();
       renderBoard();
-      persistState(targetCol === "Unassigned" ? "Moved to Slide Parts" : `Moved to ${targetCol}`);
-    };
+      if (slidesRef) {
+        slidesRef.set(appState.slides).catch(err => {
+          console.error("Failed to save slides:", err);
+          showToast("Sync error saving slides", true);
+        });
+      }
+    }
 
-    window.toggleStatus = (id, clickedStatus) => {
-      const slide = appState.slides.find(s => s.id === id);
+    function cycleSlideStatus(slideId) {
+      const slide = appState.slides.find(s => s.id === slideId);
       if (!slide) return;
-      slide.status = slide.status === clickedStatus ? "none" : clickedStatus;
-      renderBoard();
-      persistState();
-    };
+      const order = ["not_started", "in_progress", "done"];
+      const nextIdx = (order.indexOf(slide.status) + 1) % order.length;
+      slide.status = order[nextIdx];
+      persistSlides();
+    }
 
-    window.saveSlideTitle = (id, rawTitle) => {
-      const title = rawTitle.trim();
-      const slide = appState.slides.find(s => s.id === id);
-      if (!slide || !title || slide.title === title) return;
-      slide.title = title;
-      persistState("Slide title saved");
-    };
+    function moveSlideToColumn(slideId, column) {
+      const slide = appState.slides.find(s => s.id === slideId);
+      if (!slide || !COLUMNS.includes(column)) return;
+      slide.assignee = column;
+      persistSlides();
+    }
 
-    // Auto-save Team Note with debounce
-    document.getElementById("team-note-input").addEventListener("input", (e) => {
-      appState.teamNote = e.target.value;
-      document.getElementById("note-status").textContent = "Typing...";
-      clearTimeout(noteSaveTimer);
-      noteSaveTimer = setTimeout(() => {
-        persistState();
-        document.getElementById("note-status").textContent = "Saved";
-      }, 600);
-    });
+    function startInlineTitleEdit(el, slideId) {
+      const slide = appState.slides.find(s => s.id === slideId);
+      if (!slide) return;
 
-    window.toggleTeamNote = () => {
-      document.getElementById("team-note-body").classList.toggle("hidden");
-    };
+      const input = document.createElement("input");
+      input.type = "text";
+      input.value = slide.title;
+      input.className = "w-full rounded-lg border border-blue-500 bg-white px-2 py-1 text-xs font-semibold text-slate-900 focus:outline-none";
+
+      let committed = false;
+      const commit = () => {
+        if (committed) return;
+        committed = true;
+        const val = input.value.trim();
+        if (val && val !== slide.title) {
+          slide.title = val;
+          persistSlides();
+          showToast("Slide title updated");
+        } else {
+          renderBoard();
+        }
+      };
+
+      input.addEventListener("blur", commit);
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          commit();
+        } else if (e.key === "Escape") {
+          committed = true;
+          renderBoard();
+        }
+      });
+
+      el.replaceWith(input);
+      input.focus();
+      input.select();
+    }
+
+    function requestDeleteSlide(slideId) {
+      const slide = appState.slides.find(s => s.id === slideId);
+      if (!slide) return;
+      openConfirmModal(
+        "Delete Slide?",
+        `Are you sure you want to permanently remove "${slide.title}" from the board?`,
+        () => {
+          appState.slides = appState.slides.filter(s => s.id !== slideId);
+          persistSlides();
+          showToast("Slide deleted");
+        }
+      );
+    }
+
+    // Drag-and-Drop Handlers
+    function handleDragStart(e, slideId) {
+      draggedSlideId = slideId;
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", slideId);
+      e.currentTarget.classList.add("dragging");
+    }
+
+    function handleDragEnd(e) {
+      e.currentTarget.classList.remove("dragging");
+      draggedSlideId = null;
+      document.querySelectorAll("[data-column]").forEach(el => el.classList.remove("drop-active"));
+    }
+
+    function handleDragOver(e) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      e.currentTarget.classList.add("drop-active");
+    }
+
+    function handleDragLeave(e) {
+      e.currentTarget.classList.remove("drop-active");
+    }
+
+    function handleDrop(e, column) {
+      e.preventDefault();
+      e.currentTarget.classList.remove("drop-active");
+      const slideId = draggedSlideId || e.dataTransfer.getData("text/plain");
+      if (slideId) {
+        moveSlideToColumn(slideId, column);
+      }
+    }
 
     // Add Slide Modal
-    window.openAddSlideModal = () => {
-      document.getElementById("add-slide-form").reset();
-      document.getElementById("modal-backdrop").classList.remove("hidden");
-      document.getElementById("modal-backdrop").classList.add("flex");
-    };
+    function openAddSlideModal() {
+      const el = document.getElementById("add-slide-backdrop");
+      el.classList.remove("hidden");
+      el.classList.add("flex");
+      document.getElementById("new-slide-title").value = "";
+      document.getElementById("new-slide-title").focus();
+    }
 
-    window.closeModals = () => {
-      document.getElementById("modal-backdrop").classList.add("hidden");
-      document.getElementById("modal-backdrop").classList.remove("flex");
-    };
-
-    document.getElementById("modal-backdrop").addEventListener("click", (e) => {
-      if (e.target.id === "modal-backdrop") closeModals();
-    });
+    function closeAddSlideModal() {
+      const el = document.getElementById("add-slide-backdrop");
+      el.classList.add("hidden");
+      el.classList.remove("flex");
+    }
 
     document.getElementById("add-slide-form").addEventListener("submit", (e) => {
       e.preventDefault();
       const title = document.getElementById("new-slide-title").value.trim();
-      const column = document.getElementById("new-slide-col").value;
+      const col = document.getElementById("new-slide-col").value;
       if (!title) return;
-
       appState.slides.push({
-        id: "s_" + Date.now(),
-        order: appState.slides.length + 1,
+        id: "slide_" + Date.now(),
         title,
-        column,
-        status: "none"
+        assignee: normalizeAssignee(col),
+        status: "not_started"
       });
-
-      closeModals();
-      renderBoard();
-      persistState("Slide added");
+      closeAddSlideModal();
+      persistSlides();
+      showToast("Slide added");
     });
 
-    // Save PowerPoint Link
+    // PowerPoint Link Form
     document.getElementById("ppt-link-form").addEventListener("submit", (e) => {
       e.preventDefault();
-      appState.pptLink = document.getElementById("ppt-url-input").value.trim();
+      const url = document.getElementById("ppt-url-input").value.trim();
+      appState.pptLink = url;
+      saveBoardCache();
       renderPptLink();
-      persistState("PowerPoint link saved");
+      if (pptLinkRef) {
+        pptLinkRef.set(url)
+          .then(() => showToast("PowerPoint link saved"))
+          .catch(() => showToast("Could not sync PowerPoint link", true));
+      } else {
+        showToast("Saved locally");
+      }
     });
 
-    // Switch Embedded Office Files
-    window.selectOfficeFile = (key) => {
-      const file = OFFICE_FILES[key];
+    // Team Note Auto-Save & Expand
+    const noteEl = document.getElementById("team-note-input");
+    noteEl.addEventListener("focus", () => { isNoteFocused = true; });
+    noteEl.addEventListener("blur", () => { isNoteFocused = false; });
+    noteEl.addEventListener("input", () => {
+      appState.teamNote = noteEl.value;
+      saveBoardCache();
+      document.getElementById("note-status").textContent = "Saving...";
+      clearTimeout(noteSaveTimer);
+      noteSaveTimer = setTimeout(() => {
+        if (teamNoteRef) {
+          teamNoteRef.set(appState.teamNote)
+            .then(() => { document.getElementById("note-status").textContent = "Saved"; })
+            .catch(() => { document.getElementById("note-status").textContent = "Local only"; });
+        } else {
+          document.getElementById("note-status").textContent = "Local only";
+        }
+      }, 500);
+    });
+
+    function toggleTeamNote() {
+      const body = document.getElementById("team-note-body");
+      body.classList.toggle("hidden");
+    }
+
+    function toggleTeamNoteExpand() {
+      noteExpanded = !noteExpanded;
+      const body = document.getElementById("team-note-body");
+      body.classList.remove("hidden");
+      noteEl.rows = noteExpanded ? 8 : 3;
+      document.getElementById("note-expand-btn").textContent = noteExpanded ? "Collapse" : "Expand";
+    }
+
+    // ==================== TAB 2: CLASS FILES (GITHUB API) ====================
+    function getOfficeFileBadge(filename) {
+      const ext = filename.split(".").pop().toLowerCase();
+      if (ext === "pptx" || ext === "ppt") return { ext: "PPTX", badge: "bg-orange-100 text-orange-700" };
+      if (ext === "docx" || ext === "doc") return { ext: "DOCX", badge: "bg-blue-100 text-blue-700" };
+      if (ext === "xlsx" || ext === "xls") return { ext: "XLSX", badge: "bg-emerald-100 text-emerald-700" };
+      return { ext: ext.toUpperCase(), badge: "bg-slate-100 text-slate-700" };
+    }
+
+    async function loadRepoClassFiles() {
+      const fallbackFiles = [
+        { name: "Ch-e03-PPTaccessible.pptx" }
+      ];
+
+      try {
+        const res = await fetch(GITHUB_REPO_API, {
+          headers: { "Accept": "application/vnd.github.v3+json" }
+        });
+        if (!res.ok) throw new Error("GitHub API status " + res.status);
+        const items = await res.json();
+        const officeFiles = (Array.isArray(items) ? items : []).filter(item =>
+          item.type === "file" && /\.(pptx|docx|xlsx)$/i.test(item.name)
+        );
+        repoFiles = officeFiles.length ? officeFiles : fallbackFiles;
+      } catch (err) {
+        console.warn("Using fallback class files:", err);
+        repoFiles = fallbackFiles;
+      }
+
+      renderRepoFileTabs();
+      if (repoFiles.length) {
+        selectRepoFile(repoFiles[0].name);
+      }
+    }
+
+    function renderRepoFileTabs() {
+      const container = document.getElementById("repo-files-tabs");
+      if (!repoFiles.length) {
+        container.innerHTML = `<span class="text-xs text-slate-500">No Office files found in repository.</span>`;
+        return;
+      }
+
+      container.innerHTML = repoFiles.map(file => {
+        const isActive = selectedRepoFile === file.name;
+        const meta = getOfficeFileBadge(file.name);
+        return `
+          <button type="button"
+                  onclick="selectRepoFile('${esc(file.name)}')"
+                  class="inline-flex max-w-full items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                    isActive
+                      ? "border-slate-900 bg-slate-900 text-white shadow-xs"
+                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+                  }">
+            <span class="rounded-md px-1.5 py-0.5 text-[10px] font-bold ${isActive ? "bg-white/20 text-white" : meta.badge}">${meta.ext}</span>
+            <span class="max-w-[210px] truncate sm:max-w-[280px]">${esc(file.name)}</span>
+          </button>`;
+      }).join("");
+    }
+
+    function selectRepoFile(filename) {
+      selectedRepoFile = filename;
+      renderRepoFileTabs();
+
+      const encodedName = encodeURIComponent(filename);
+      const rawPagesUrl = `${GITHUB_PAGES_BASE}${encodedName}`;
+      const embedUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(rawPagesUrl)}`;
+
+      document.getElementById("office-file-title").textContent = `Viewing: ${filename}`;
+      document.getElementById("office-open-tab").href = embedUrl;
+      const dlBtn = document.getElementById("office-download");
+      dlBtn.href = rawPagesUrl;
+      dlBtn.setAttribute("download", filename);
+
+      const iframe = document.getElementById("office-viewer-frame");
+      if (iframe.src !== embedUrl) {
+        iframe.src = embedUrl;
+      }
+    }
+
+    // ==================== TAB 3: TEAM CHAT ====================
+    function renderChatIdentityPills() {
+      ["Efe", "Aashika", "Aysun"].forEach(name => {
+        const btn = document.getElementById(`user-btn-${name}`);
+        if (!btn) return;
+        btn.className = name === currentChatUser
+          ? USER_STYLES[name].pillActive
+          : "rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100";
+      });
+    }
+
+    function selectChatUser(name) {
+      if (!USER_STYLES[name]) return;
+      currentChatUser = name;
+      try {
+        localStorage.setItem(CACHE_KEYS.user, name);
+      } catch (e) {}
+      renderChatIdentityPills();
+      renderChatMessages();
+      updateUnreadBadge();
+      showToast(`Chatting as ${name}`);
+    }
+
+    function getDocBadgeInfo(filename, mimeType) {
+      const ext = (filename || "").split(".").pop().toLowerCase();
+      if (ext === "pdf" || (mimeType && mimeType.includes("pdf"))) {
+        return { label: "PDF", bg: "bg-rose-100 text-rose-700", isPdf: true };
+      }
+      if (ext === "doc" || ext === "docx") {
+        return { label: "DOCX", bg: "bg-blue-100 text-blue-700", isPdf: false };
+      }
+      if (ext === "xls" || ext === "xlsx" || ext === "csv") {
+        return { label: ext.toUpperCase(), bg: "bg-emerald-100 text-emerald-700", isPdf: false };
+      }
+      if (ext === "ppt" || ext === "pptx") {
+        return { label: "PPTX", bg: "bg-orange-100 text-orange-700", isPdf: false };
+      }
+      return { label: (ext || "FILE").toUpperCase().slice(0, 5), bg: "bg-slate-200 text-slate-700", isPdf: false };
+    }
+
+    function isImageAttachment(att) {
+      if (!att) return false;
+      if (att.isGifUrl) return true;
+      if (att.type && att.type.startsWith("image/")) return true;
+      if (att.name && /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(att.name)) return true;
+      return false;
+    }
+
+    function renderChatMessages() {
+      const container = document.getElementById("chat-messages");
+      const countLabel = document.getElementById("chat-count-label");
+      if (!container) return;
+
+      countLabel.textContent = `${chatMessages.length} ${chatMessages.length === 1 ? "message" : "messages"}`;
+
+      if (!chatMessages.length) {
+        container.innerHTML = `
+          <div class="flex h-full flex-col items-center justify-center gap-1.5 text-center text-xs text-slate-400">
+            <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+              </svg>
+            </div>
+            <p class="font-semibold text-slate-600">No messages yet</p>
+            <p>Send a message, share a GIF, or drop PDF/Word/Excel files here!</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = chatMessages.map(msg => {
+        const isMe = msg.sender === currentChatUser;
+        const style = USER_STYLES[msg.sender] || USER_STYLES.Efe;
+        const alignClass = isMe ? "items-end" : "items-start";
+        const bubbleClass = isMe
+          ? `${style.bubbleSelf} rounded-2xl rounded-br-xs`
+          : "border border-slate-200 bg-white text-slate-800 rounded-2xl rounded-bl-xs";
+
+        // Build Attachment HTML if present
+        let attachmentHtml = "";
+        if (msg.attachment) {
+          const att = msg.attachment;
+          const src = att.url || att.dataUrl || "";
+
+          if (isImageAttachment(att) && src) {
+            attachmentHtml = `
+              <div class="${msg.text ? "mb-2" : ""} overflow-hidden rounded-xl bg-black/5">
+                <img src="${esc(src)}"
+                     alt="${esc(att.name || "Shared image")}"
+                     loading="lazy"
+                     onclick="openLightboxByMsgId('${esc(msg.id)}')"
+                     onerror="this.onerror=null;this.src='https://placehold.co/320x200/e2e8f0/475569?text=Image+Unavailable';"
+                     class="max-h-64 w-auto cursor-zoom-in rounded-xl object-contain transition hover:opacity-95" />
+              </div>`;
+          } else if (att.name) {
+            const docInfo = getDocBadgeInfo(att.name, att.type);
+            const cardBg = isMe ? "bg-white/15 border-white/20 text-white" : "bg-slate-50 border-slate-200 text-slate-800";
+            const subText = isMe ? "text-white/80" : "text-slate-500";
+            const btnStyle = isMe
+              ? "bg-white/20 text-white hover:bg-white/30"
+              : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100";
+
+            attachmentHtml = `
+              <div class="${msg.text ? "mb-2" : ""} flex flex-col gap-2 rounded-xl border p-2.5 ${cardBg}">
+                <div class="flex items-center gap-2.5">
+                  <span class="flex h-9 w-11 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold ${docInfo.bg}">
+                    ${docInfo.label}
+                  </span>
+                  <div class="min-w-0 flex-1">
+                    <p class="truncate text-xs font-semibold">${esc(att.name)}</p>
+                    <p class="text-[10px] ${subText}">${formatFileSize(att.size)}</p>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${docInfo.isPdf && src ? `
+                    <button type="button" onclick="previewPdfByMsgId('${esc(msg.id)}')" class="rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${btnStyle}">
+                      Preview PDF
+                    </button>` : ""}
+                  ${src ? `
+                    <button type="button" onclick="downloadAttachmentByMsgId('${esc(msg.id)}')" class="rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${btnStyle}">
+                      Download &darr;
+                    </button>` : `<span class="text-[10px] ${subText}">Loading file...</span>`}
+                </div>
+              </div>`;
+          }
+        }
+
+        const textHtml = msg.text
+          ? `<div class="whitespace-pre-wrap break-words text-xs leading-relaxed sm:text-sm">${esc(msg.text)}</div>`
+          : "";
+
+        const deleteBtnHtml = isMe
+          ? `<button type="button"
+                     onclick="requestDeleteMessage('${esc(msg.id)}')"
+                     title="Delete message permanently"
+                     class="rounded-md p-1 text-slate-300 transition hover:bg-rose-50 hover:text-rose-600">
+               <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+               </svg>
+             </button>`
+          : "";
+
+        return `
+          <div class="flex flex-col ${alignClass}">
+            <div class="mb-1 flex items-center gap-1.5 px-1">
+              <span class="rounded-md px-1.5 py-0.5 text-[10px] font-bold ${style.badgeBg}">${esc(msg.sender || "Teammate")}</span>
+              <span class="text-[10px] text-slate-400">${formatTime(msg.timestamp)}</span>
+              ${deleteBtnHtml}
+            </div>
+            <div class="max-w-[85%] px-3.5 py-2.5 shadow-xs sm:max-w-[70%] ${bubbleClass}">
+              ${attachmentHtml}
+              ${textHtml}
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function scrollChatToBottom(smooth = true) {
+      const container = document.getElementById("chat-messages");
+      if (!container) return;
+      requestAnimationFrame(() => {
+        container.scrollTo({
+          top: container.scrollHeight,
+          behavior: smooth ? "smooth" : "auto"
+        });
+      });
+    }
+
+    function openLightboxByMsgId(msgId) {
+      const msg = chatMessages.find(m => m.id === msgId);
+      if (!msg || !msg.attachment) return;
+      const src = msg.attachment.url || msg.attachment.dataUrl;
+      if (src) openLightbox(src, msg.attachment.name || "Image");
+    }
+
+    function downloadAttachmentByMsgId(msgId) {
+      const msg = chatMessages.find(m => m.id === msgId);
+      if (!msg || !msg.attachment) return;
+      const src = msg.attachment.url || msg.attachment.dataUrl;
+      if (src) triggerDownload(src, msg.attachment.name || "file");
+    }
+
+    function previewPdfByMsgId(msgId) {
+      const msg = chatMessages.find(m => m.id === msgId);
+      if (!msg || !msg.attachment) return;
+      const src = msg.attachment.dataUrl || msg.attachment.url;
+      if (!src) return;
+      if (src.startsWith("data:")) {
+        openPdfPreview(src);
+      } else {
+        window.open(src, "_blank", "noopener,noreferrer");
+      }
+    }
+
+    function requestDeleteMessage(msgId) {
+      const msg = chatMessages.find(m => m.id === msgId);
+      if (!msg || msg.sender !== currentChatUser) return;
+
+      openConfirmModal(
+        "Delete Message?",
+        "This will permanently delete your message for everyone in Team Chat.",
+        () => {
+          if (chatRef) {
+            chatRef.child(msgId).remove()
+              .then(() => showToast("Message deleted"))
+              .catch(err => {
+                console.error("Delete message error:", err);
+                showToast("Could not delete message", true);
+              });
+          } else {
+            chatMessages = chatMessages.filter(m => m.id !== msgId);
+            saveChatCache();
+            renderChatMessages();
+            showToast("Message deleted");
+          }
+        }
+      );
+    }
+
+    function markChatRead() {
+      const latest = chatMessages.length
+        ? Math.max(...chatMessages.map(m => m.timestamp || 0), Date.now())
+        : Date.now();
+      lastReadTimestamp = latest;
+      try {
+        localStorage.setItem(CACHE_KEYS.lastRead, String(lastReadTimestamp));
+      } catch (e) {}
+      updateUnreadBadge();
+    }
+
+    function updateUnreadBadge() {
+      const badge = document.getElementById("chat-unread-badge");
+      if (!badge) return;
+
+      if (activeTab === "chat") {
+        badge.classList.add("hidden");
+        badge.classList.remove("inline-flex");
+        return;
+      }
+
+      const unreadCount = chatMessages.filter(
+        m => (m.timestamp || 0) > lastReadTimestamp && m.sender !== currentChatUser
+      ).length;
+
+      if (unreadCount > 0) {
+        badge.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
+        badge.classList.remove("hidden");
+        badge.classList.add("inline-flex");
+      } else {
+        badge.classList.add("hidden");
+        badge.classList.remove("inline-flex");
+      }
+    }
+
+    // ==================== ATTACHMENTS, PASTE & DRAG-DROP ====================
+    function processSelectedFile(file) {
       if (!file) return;
 
-      ["pptx", "docx", "xlsx"].forEach(k => {
-        const btn = document.getElementById(`pill-${k}`);
-        btn.className = k === key
-          ? "rounded-full border border-slate-900 bg-slate-900 px-4 py-1.5 text-xs font-semibold text-white transition"
-          : "rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100";
+      if (file.size > MAX_FILE_SIZE_BYTES) {
+        showToast(`File is too large (${formatFileSize(file.size)}). Max size is 5 MB.`, true);
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        pendingAttachment = {
+          name: file.name || `screenshot_${Date.now()}.png`,
+          type: file.type || "application/octet-stream",
+          size: file.size || 0,
+          dataUrl: reader.result,
+          isGifUrl: false
+        };
+        renderAttachmentPreview();
+      };
+      reader.onerror = () => {
+        showToast("Could not read the selected file.", true);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderAttachmentPreview() {
+      const bar = document.getElementById("attachment-preview-bar");
+      const thumb = document.getElementById("attachment-preview-thumb");
+      const nameEl = document.getElementById("attachment-preview-name");
+      const metaEl = document.getElementById("attachment-preview-meta");
+
+      if (!pendingAttachment) {
+        bar.classList.add("hidden");
+        return;
+      }
+
+      bar.classList.remove("hidden");
+      nameEl.textContent = pendingAttachment.name;
+      metaEl.textContent = pendingAttachment.isGifUrl
+        ? "GIF Link"
+        : formatFileSize(pendingAttachment.size);
+
+      if (isImageAttachment(pendingAttachment)) {
+        const src = pendingAttachment.url || pendingAttachment.dataUrl;
+        thumb.innerHTML = `<img src="${esc(src)}" alt="preview" class="h-full w-full object-cover" />`;
+      } else {
+        const info = getDocBadgeInfo(pendingAttachment.name, pendingAttachment.type);
+        thumb.className = `flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold ${info.bg}`;
+        thumb.textContent = info.label;
+      }
+    }
+
+    function clearPendingAttachment() {
+      pendingAttachment = null;
+      document.getElementById("chat-file-input").value = "";
+      renderAttachmentPreview();
+    }
+
+    document.getElementById("chat-file-input").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) processSelectedFile(file);
+    });
+
+    // Paste Screenshots / Images directly into Chat Input
+    const chatInputEl = document.getElementById("chat-input");
+    chatInputEl.addEventListener("paste", (e) => {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.kind === "file") {
+          const file = item.getAsFile();
+          if (file) {
+            e.preventDefault();
+            processSelectedFile(file);
+            showToast("File attached from clipboard");
+            return;
+          }
+        }
+      }
+    });
+
+    // Auto-expanding textarea & Enter to send (Shift+Enter for new line)
+    function autoResizeChatInput() {
+      chatInputEl.style.height = "auto";
+      chatInputEl.style.height = Math.min(chatInputEl.scrollHeight, 128) + "px";
+    }
+
+    chatInputEl.addEventListener("input", autoResizeChatInput);
+    chatInputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        document.getElementById("chat-form").requestSubmit();
+      }
+    });
+
+    // Drag & Drop Files onto Chat Area
+    const chatDropZone = document.getElementById("chat-drop-zone");
+    const chatDropOverlay = document.getElementById("chat-drop-overlay");
+    let chatDragCounter = 0;
+
+    chatDropZone.addEventListener("dragenter", (e) => {
+      if (!e.dataTransfer || !Array.from(e.dataTransfer.types).includes("Files")) return;
+      e.preventDefault();
+      chatDragCounter++;
+      chatDropOverlay.classList.remove("hidden");
+      chatDropOverlay.classList.add("flex");
+    });
+
+    chatDropZone.addEventListener("dragover", (e) => {
+      if (!e.dataTransfer || !Array.from(e.dataTransfer.types).includes("Files")) return;
+      e.preventDefault();
+    });
+
+    chatDropZone.addEventListener("dragleave", (e) => {
+      if (!e.dataTransfer || !Array.from(e.dataTransfer.types).includes("Files")) return;
+      chatDragCounter = Math.max(0, chatDragCounter - 1);
+      if (chatDragCounter === 0) {
+        chatDropOverlay.classList.add("hidden");
+        chatDropOverlay.classList.remove("flex");
+      }
+    });
+
+    chatDropZone.addEventListener("drop", (e) => {
+      if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
+      e.preventDefault();
+      chatDragCounter = 0;
+      chatDropOverlay.classList.add("hidden");
+      chatDropOverlay.classList.remove("flex");
+      processSelectedFile(e.dataTransfer.files[0]);
+    });
+
+    // ==================== GIF POPOVER ====================
+    function renderPresetGifs() {
+      const grid = document.getElementById("gif-presets-grid");
+      grid.innerHTML = PRESET_GIFS.map(g => `
+        <button type="button"
+                onclick="sendGifImmediately('${esc(g.url)}', '${esc(g.label)}.gif')"
+                class="group relative h-16 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 transition hover:border-blue-500">
+          <img src="${esc(g.url)}"
+               alt="${esc(g.label)}"
+               loading="lazy"
+               onerror="this.onerror=null;this.src='https://placehold.co/160x96/e2e8f0/475569?text=${encodeURIComponent(g.label)}';"
+               class="h-full w-full object-cover transition group-hover:scale-105" />
+          <span class="absolute inset-x-0 bottom-0 bg-slate-900/60 px-1 py-0.5 text-[9px] font-semibold text-white">${esc(g.label)}</span>
+        </button>`).join("");
+    }
+
+    function toggleGifPopover(forceState) {
+      const pop = document.getElementById("gif-popover");
+      const shouldShow = typeof forceState === "boolean" ? forceState : pop.classList.contains("hidden");
+      pop.classList.toggle("hidden", !shouldShow);
+      if (shouldShow) {
+        document.getElementById("gif-url-input").focus();
+      }
+    }
+
+    function sendCustomGifUrl() {
+      const input = document.getElementById("gif-url-input");
+      const url = input.value.trim();
+      if (!url || !/^https?:\/\//i.test(url)) {
+        showToast("Please paste a valid http(s) GIF URL.", true);
+        return;
+      }
+      input.value = "";
+      sendGifImmediately(url, "reaction.gif");
+    }
+
+    function sendGifImmediately(url, name) {
+      toggleGifPopover(false);
+      pushChatMessage("", {
+        name: name || "reaction.gif",
+        type: "image/gif",
+        size: 0,
+        url,
+        isGifUrl: true
       });
+    }
 
-      const embedUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(file.url)}`;
-      const viewUrl = `https://view.officeapps.live.com/op/view.aspx?src=${encodeURIComponent(file.url)}`;
+    // ==================== SEND CHAT MESSAGE ====================
+    async function pushChatMessage(text, attachment) {
+      const payload = {
+        sender: currentChatUser,
+        text: text || "",
+        timestamp: Date.now()
+      };
+      if (attachment) {
+        payload.attachment = attachment;
+      }
 
-      document.getElementById("office-file-title").textContent = `Viewing: ${file.label}`;
-      document.getElementById("office-viewer-frame").src = embedUrl;
-      document.getElementById("office-open-tab").href = viewUrl;
-      document.getElementById("office-download").href = file.url;
-    };
+      const sendBtn = document.getElementById("chat-send-btn");
+      sendBtn.disabled = true;
 
-    // Switch Top Tabs
-    window.switchTab = (tab) => {
-      const isSlides = tab === "slides";
-      document.getElementById("view-slides").classList.toggle("hidden", !isSlides);
-      document.getElementById("view-files").classList.toggle("hidden", isSlides);
+      try {
+        if (chatRef) {
+          await chatRef.push(payload);
+        } else {
+          chatMessages.push({ id: "local_" + Date.now(), ...payload });
+          saveChatCache();
+          renderChatMessages();
+        }
+        markChatRead();
+        scrollChatToBottom(true);
+      } catch (err) {
+        console.error("Send chat error:", err);
+        showToast("Could not send message. File may exceed database limit.", true);
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
 
-      document.getElementById("tab-slides-btn").className = isSlides
-        ? "rounded-lg bg-white px-4 py-1.5 text-xs font-semibold text-slate-900 shadow-sm transition"
-        : "rounded-lg px-4 py-1.5 text-xs font-medium text-slate-600 transition hover:text-slate-900";
+    document.getElementById("chat-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = chatInputEl.value.trim();
+      const attachment = pendingAttachment ? { ...pendingAttachment } : null;
 
-      document.getElementById("tab-files-btn").className = !isSlides
-        ? "rounded-lg bg-white px-4 py-1.5 text-xs font-semibold text-slate-900 shadow-sm transition"
-        : "rounded-lg px-4 py-1.5 text-xs font-medium text-slate-600 transition hover:text-slate-900";
-    };
+      if (!text && !attachment) return;
 
-    // Boot
-    window.onload = () => {
-      initApp();
-    };
+      chatInputEl.value = "";
+      autoResizeChatInput();
+      clearPendingAttachment();
+      toggleGifPopover(false);
+
+      await pushChatMessage(text, attachment);
+      chatInputEl.focus();
+    });
+
+    // ==================== FIREBASE INITIALIZATION ====================
+    function initFirebase() {
+      setSyncStatus("connecting", "Connecting...");
+
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(FIREBASE_CONFIG);
+        }
+        db = firebase.database();
+
+        // Connection status listener
+        db.ref(".info/connected").on("value", (snap) => {
+          if (snap.val() === true) {
+            setSyncStatus("synced", "Synced");
+          } else {
+            setSyncStatus("connecting", "Connecting...");
+          }
+        });
+
+        slidesRef = db.ref(`${ROOT_PATH}/slides`);
+        teamNoteRef = db.ref(`${ROOT_PATH}/teamNote`);
+        pptLinkRef = db.ref(`${ROOT_PATH}/pptLink`);
+        chatRef = db.ref(`${ROOT_PATH}/chat`);
+
+        // 1. Slides Listener (seed defaults ONLY if empty/null in Firebase)
+        slidesRef.on("value", (snapshot) => {
+          const val = snapshot.val();
+          if (val && (Array.isArray(val) ? val.length > 0 : Object.keys(val).length > 0)) {
+            appState.slides = normalizeSlidesFromDb(val);
+            saveBoardCache();
+            renderBoard();
+          } else {
+            appState.slides = DEFAULT_SLIDES.map(s => ({ ...s }));
+            saveBoardCache();
+            renderBoard();
+            slidesRef.set(appState.slides).catch(err => console.error("Seed slides error:", err));
+          }
+          setSyncStatus("synced", "Synced");
+        }, (err) => {
+          console.error("Slides listener error:", err);
+          setSyncStatus("offline", "Local Cache");
+        });
+
+        // 2. Team Note Listener
+        teamNoteRef.on("value", (snapshot) => {
+          const val = snapshot.val();
+          if (typeof val === "string") {
+            appState.teamNote = val;
+            saveBoardCache();
+            renderTeamNote();
+          }
+        });
+
+        // 3. PowerPoint Link Listener
+        pptLinkRef.on("value", (snapshot) => {
+          const val = snapshot.val();
+          if (typeof val === "string") {
+            appState.pptLink = val;
+            saveBoardCache();
+            renderPptLink();
+          }
+        });
+
+        // 4. Team Chat Listener
+        chatRef.on("value", (snapshot) => {
+          const val = snapshot.val();
+          const prevCount = chatMessages.length;
+          if (val && typeof val === "object") {
+            chatMessages = Object.entries(val)
+              .map(([id, msg]) => ({ id, ...msg }))
+              .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+          } else {
+            chatMessages = [];
+          }
+          saveChatCache();
+          renderChatMessages();
+          updateUnreadBadge();
+          if (activeTab === "chat" && chatMessages.length >= prevCount) {
+            markChatRead();
+            scrollChatToBottom(prevCount > 0);
+          }
+        }, (err) => {
+          console.error("Chat listener error:", err);
+        });
+      } catch (err) {
+        console.error("Firebase init failed:", err);
+        setSyncStatus("offline", "Local Cache");
+        if (!appState.slides.length) {
+          appState.slides = DEFAULT_SLIDES.map(s => ({ ...s }));
+          renderBoard();
+        }
+      }
+    }
+
+    // ==================== BOOTSTRAP ====================
+    window.addEventListener("DOMContentLoaded", () => {
+      loadBoardCache();
+      loadChatCache();
+
+      renderBoard();
+      renderPptLink();
+      renderTeamNote();
+      renderChatIdentityPills();
+      renderPresetGifs();
+      renderChatMessages();
+      updateUnreadBadge();
+
+      loadRepoClassFiles();
+      initFirebase();
+    });
   </script>
 </body>
 </html>
